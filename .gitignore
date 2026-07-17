@@ -14,3 +14,5 @@ mobile-app/android/
 .DS_Store
 .env
 .env.*
+
+plan/
