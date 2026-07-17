@@ -1,0 +1,19 @@
+{
+  "terminal.integrated.enablePersistentSessions": false,
+  "terminal.integrated.persistentSessionReviveProcess": "never",
+  "task.reconnection": false,
+  "restoreTerminals.runOnStartup": true,
+  "restoreTerminals.keepExistingTerminalsOpen": false,
+  "restoreTerminals.terminals": [
+    {
+      "splitTerminals": [
+        { "name": "claude", "commands": ["claude --resume 38b1caa8-df66-4500-9394-8d5a5bfaf757"] }
+      ]
+    },
+    {
+      "splitTerminals": [
+        { "name": "mobile-app ios", "commands": ["cd mobile-app && print -z 'npm run ios'"] }
+      ]
+    }
+  ]
+}

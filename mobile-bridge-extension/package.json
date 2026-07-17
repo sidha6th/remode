@@ -1,0 +1,113 @@
+{
+  "name": "mobile-bridge",
+  "displayName": "Mobile Bridge",
+  "description": "Control VS Code from a mobile app over a WebSocket bridge (terminal, filesystem, git).",
+  "version": "0.0.1",
+  "publisher": "your-publisher",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onTerminalProfile:mobileBridge.ownedTerminal"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "terminal": {
+      "profiles": [
+        {
+          "title": "Mobile Bridge Terminal",
+          "id": "mobileBridge.ownedTerminal"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "mobileBridge",
+          "title": "Mobile Bridge",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "mobileBridge": [
+        {
+          "type": "webview",
+          "id": "mobileBridge.sidebar",
+          "name": "Bridge"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "mobileBridge.start",
+        "title": "Mobile Bridge: Start Server"
+      },
+      {
+        "command": "mobileBridge.stop",
+        "title": "Mobile Bridge: Stop Server"
+      }
+    ],
+    "configuration": {
+      "title": "Mobile Bridge",
+      "properties": {
+        "mobileBridge.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run the Mobile Bridge server. Shared across all VS Code windows: turning it off stops the bridge everywhere, and no window takes over the port."
+        },
+        "mobileBridge.host": {
+          "type": "string",
+          "default": "127.0.0.1",
+          "description": "Host the WebSocket server binds to."
+        },
+        "mobileBridge.port": {
+          "type": "number",
+          "default": 4599,
+          "description": "Port the WebSocket server listens on."
+        },
+        "mobileBridge.shell": {
+          "type": "string",
+          "default": "",
+          "description": "Shell executable for terminals. Empty uses the system default."
+        },
+        "mobileBridge.ownTerminals": {
+          "type": "boolean",
+          "default": true,
+          "description": "Make Mobile Bridge the default terminal profile so terminals you open in VS Code are owned by the extension and can be viewed/driven from your phone. Turn off to restore your previous default terminal."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "package": "node esbuild.js --production",
+    "typecheck": "tsc --noEmit",
+    "typecheck:test": "tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "docs:check": "node scripts/docs.mjs",
+    "docs:sync": "node scripts/docs.mjs --sync"
+  },
+  "dependencies": {
+    "@xterm/addon-serialize": "^0.14.0",
+    "@xterm/headless": "^6.0.0",
+    "node-pty": "^1.0.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.96.0",
+    "@types/ws": "^8.5.13",
+    "esbuild": "^0.24.0",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.9"
+  }
+}

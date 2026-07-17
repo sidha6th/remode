@@ -1,0 +1,16 @@
+node_modules/
+
+mobile-bridge-extension/dist/
+mobile-bridge-extension/out/
+*.vsix
+
+mobile-app/.expo/
+mobile-app/dist/
+mobile-app/web-build/
+mobile-app/ios/
+mobile-app/android/
+
+*.log
+.DS_Store
+.env
+.env.*

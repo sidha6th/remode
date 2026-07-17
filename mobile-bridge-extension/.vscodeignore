@@ -1,0 +1,16 @@
+.vscode/**
+src/**
+test/**
+out/**
+node_modules/**
+!node_modules/node-pty/**
+esbuild.js
+tsconfig.json
+tsconfig.test.json
+vitest.config.ts
+**/*.map
+.gitignore
+*.vsix
+docs/**
+CLAUDE.md
+MODULE_MAP.md

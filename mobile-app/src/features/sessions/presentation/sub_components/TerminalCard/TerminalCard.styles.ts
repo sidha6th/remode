@@ -1,0 +1,32 @@
+import { StyleSheet } from 'react-native';
+import { theme } from '../../../../../common/theme';
+
+export const styles = StyleSheet.create({
+  card: {
+    backgroundColor: theme.color.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: theme.layout.hairline,
+    borderColor: theme.color.border,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    gap: theme.spacing.xs
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm
+  },
+  name: {
+    flex: 1,
+    color: theme.color.textPrimary,
+    fontSize: theme.font.subtitle
+  },
+  type: {
+    color: theme.color.accent,
+    fontSize: theme.font.caption
+  },
+  meta: {
+    color: theme.color.textSecondary,
+    fontSize: theme.font.caption
+  }
+});

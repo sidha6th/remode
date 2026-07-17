@@ -1,0 +1,673 @@
+{
+  "repo": "mobile-app",
+  "role": "The phone side: an Expo React Native app that drives the VS Code extension over ONE WebSocket.",
+  "entry": "index.ts -> App.tsx -> ConnectionProvider (owns the one socket) -> RootNavigator",
+  "docs": {
+    "rules": "docs/RULEBOOK.md",
+    "map": "MODULE_MAP.md",
+    "silentPaths": "docs/SILENT-PATHS.md",
+    "expo": "AGENTS.md",
+    "umbrella": "../CLAUDE.md"
+  },
+  "note": "Code carries NO comments by rule (RULEBOOK §8a). This manifest is the per-file documentation of record; MODULE_MAP.md is the module-level map. Keep both current in the same change as the code.",
+  "invariants": [
+    "Terminal bytes never cross the RN<->WebView bridge — xterm and the socket live inside the WebView (locked decision).",
+    "Every inbound socket event is registered in ONE hook (useSocketEvents) and validated at ONE boundary (socket-event.parser).",
+    "Resource stores are one line from createResourceStore, keyed by the event URL."
+  ],
+  "files": {
+    "src/common/components/ScreenPlaceholder/ScreenPlaceholder.styles.ts": {
+      "purpose": "Stylesheet for ScreenPlaceholder — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 24
+    },
+    "src/common/components/ScreenPlaceholder/ScreenPlaceholder.tsx": {
+      "purpose": "Prop-driven placeholder screen — the reference for the component pattern.",
+      "exports": [
+        "ScreenPlaceholder",
+        "ScreenPlaceholderProps"
+      ],
+      "lines": 23
+    },
+    "src/common/constants/connection.constants.ts": {
+      "purpose": "Default server url, persisted store name, and ws/wss protocol values (never bare literals, §16).",
+      "exports": [
+        "CONNECTION_DEFAULTS",
+        "CONNECTION_STORE",
+        "WS_PROTOCOLS"
+      ],
+      "lines": 12
+    },
+    "src/common/constants/protocol.constants.ts": {
+      "purpose": "The WIRE VOCABULARY shared with the server — channels, resource segments/query keys, socket event names, bridge command names, terminal actions/events, terminal status, server frame type. Must match the extension exactly; every union tag derives from here (§16).",
+      "exports": [
+        "BRIDGE_COMMANDS",
+        "CHANNELS",
+        "RESOURCE_QUERY",
+        "RESOURCE_SEGMENTS",
+        "SERVER_FRAME",
+        "SOCKET_EVENTS",
+        "TERMINAL_ACTIONS",
+        "TERMINAL_BUFFER",
+        "TERMINAL_EVENTS",
+        "TERMINAL_MOUSE",
+        "TERMINAL_RENDERER",
+        "TERMINAL_SCROLL",
+        "TERMINAL_STATUS",
+        "TERMINAL_VIEW"
+      ],
+      "lines": 89
+    },
+    "src/common/controllers/connection.store.ts": {
+      "purpose": "Persisted server url — the only offline-critical connection state.",
+      "exports": [
+        "ConnectionState",
+        "useConnectionStore"
+      ],
+      "lines": 15
+    },
+    "src/common/controllers/index.ts": {
+      "purpose": "Barrel: re-exports ./store.factory, ./storage, ./connection.store, ./resource-store.factory",
+      "lines": 4
+    },
+    "src/common/controllers/resource-store.factory.ts": {
+      "purpose": "createResourceStore<T>() — ALL resource-store logic written ONCE so the store code does not grow with the app: slices in a Map keyed by the EVENT URL (query stripped, so ?limit= shares a slice), with setFor/upsertIn/removeFrom/drop/itemsFor. upsertIn/removeFrom on an unloaded slice are no-ops — we never invent a partial list. Updating one slice leaves other slices reference-identical, so their subscribers do not re-render. EMPTY_RESOURCE is the stable empty selector value (never ?? []).",
+      "exports": [
+        "EMPTY_RESOURCE",
+        "createResourceStore"
+      ],
+      "lines": 45
+    },
+    "src/common/controllers/storage.ts": {
+      "purpose": "AsyncStorage-backed persist engine for persisted stores.",
+      "exports": [
+        "persistedStorage"
+      ],
+      "lines": 4
+    },
+    "src/common/controllers/store.factory.ts": {
+      "purpose": "createStore + createPersistedStore (Zustand, optional partialize). Persisted = offline-critical only.",
+      "exports": [
+        "PersistConfig",
+        "createPersistedStore",
+        "createStore"
+      ],
+      "lines": 24
+    },
+    "src/common/helpers/index.ts": {
+      "purpose": "Barrel: re-exports ./resource-url, ./use-state-ref, ./ws-url",
+      "lines": 3
+    },
+    "src/common/helpers/resource-url.ts": {
+      "purpose": "Builds and reads URL-style resource events (§13): sessionsUrl, sessionTerminalsUrl, isSessionsUrl, isTerminalsUrl, windowFromTerminalsUrl, resourceKey (strips the query to the canonical slice key). Never regex, never inline literals.",
+      "exports": [
+        "isSessionsUrl",
+        "isTerminalsUrl",
+        "resourceKey",
+        "sessionTerminalsUrl",
+        "sessionsUrl",
+        "windowFromTerminalsUrl"
+      ],
+      "lines": 29
+    },
+    "src/common/helpers/use-state-ref.ts": {
+      "purpose": "useStateRef(initial) → [set, state, ref]: one set keeps a rendering state and an always-current ref in sync. Required instead of hand-synced state+ref pairs (§3a).",
+      "exports": [
+        "useStateRef"
+      ],
+      "lines": 16
+    },
+    "src/common/helpers/ws-url.ts": {
+      "purpose": "normalizeWsUrl/isValidWsUrl — accepts ws/wss, upgrades http→ws and https→wss (tunnels), defaults bare host:port. One place builds the ws target.",
+      "exports": [
+        "isValidWsUrl",
+        "normalizeWsUrl"
+      ],
+      "lines": 32
+    },
+    "src/common/theme/index.ts": {
+      "purpose": "Theme export + derived Theme type.",
+      "exports": [
+        "Theme",
+        "theme"
+      ],
+      "lines": 7
+    },
+    "src/common/theme/tokens.ts": {
+      "purpose": "Design tokens — color, spacing, radius, font, layout. The ONLY source of style values.",
+      "exports": [
+        "color",
+        "font",
+        "layout",
+        "radius",
+        "spacing",
+        "terminal"
+      ],
+      "lines": 58
+    },
+    "src/common/types/index.ts": {
+      "purpose": "Barrel: re-exports ./protocol.types",
+      "lines": 1
+    },
+    "src/common/types/protocol.types.ts": {
+      "purpose": "The wire contract shared by the server and every feature: WindowPresence, TerminalSummary, TerminalCreateStatus (derived from constants), Identified, ResourceState. Declared once here because more than one feature consumes them — a feature never imports another feature's types (§15).",
+      "exports": [
+        "Identified",
+        "ResourceState",
+        "TerminalCreateStatus",
+        "TerminalSummary",
+        "WindowPresence"
+      ],
+      "lines": 31
+    },
+    "src/features/_template/controllers/template.store.ts": {
+      "purpose": "Copy-ready template — layout reference only, not wired into the app",
+      "exports": [
+        "useTemplateStore"
+      ],
+      "lines": 17
+    },
+    "src/features/_template/presentation/TemplateScreen/TemplateScreen.styles.ts": {
+      "purpose": "Stylesheet for TemplateScreen — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 12
+    },
+    "src/features/_template/presentation/TemplateScreen/TemplateScreen.tsx": {
+      "purpose": "Copy-ready template — layout reference only, not wired into the app",
+      "exports": [
+        "TemplateScreen",
+        "TemplateScreenProps"
+      ],
+      "lines": 26
+    },
+    "src/features/_template/presentation/sub_components/TemplateItem/TemplateItem.styles.ts": {
+      "purpose": "Stylesheet for TemplateItem — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 19
+    },
+    "src/features/_template/presentation/sub_components/TemplateItem/TemplateItem.tsx": {
+      "purpose": "Copy-ready template — layout reference only, not wired into the app",
+      "exports": [
+        "TemplateItem",
+        "TemplateItemProps"
+      ],
+      "lines": 16
+    },
+    "src/features/_template/types/template.types.ts": {
+      "purpose": "Copy-ready template — layout reference only, not wired into the app",
+      "exports": [
+        "TemplateItemData"
+      ],
+      "lines": 4
+    },
+    "src/features/connection/constants/socket.constants.ts": {
+      "purpose": "Backoff limits, socket status vocabulary + derived SocketStatus, create-prompt labels, fallback error text.",
+      "exports": [
+        "CREATE_PROMPT",
+        "SOCKET",
+        "SOCKET_FALLBACK_ERROR",
+        "SOCKET_STATUS",
+        "SocketStatus"
+      ],
+      "lines": 27
+    },
+    "src/features/connection/context/connection.context.ts": {
+      "purpose": "React context exposing send() — the app's only way to reach the socket.",
+      "exports": [
+        "ConnectionApi",
+        "ConnectionContext",
+        "useConnection"
+      ],
+      "lines": 16
+    },
+    "src/features/connection/controllers/socket-manager.store.ts": {
+      "purpose": "The reconnect state machine (non-persistent): explicit disconnect never reconnects; a non-user drop backs off exponentially (base 1s ×2, cap 30 min, max 10) — the ONE sanctioned timer (§4). Retry now is timer-free (fires on the button event).",
+      "exports": [
+        "SocketManagerState",
+        "useSocketManager"
+      ],
+      "lines": 90
+    },
+    "src/features/connection/controllers/terminal-slot.store.ts": {
+      "purpose": "Which terminal is open and where its viewport sits. app-root, non-persistent. slot.open drives the TerminalOverlay — so closing the slot IS the \"pop back to the listing\", no route involved.",
+      "exports": [
+        "TerminalSlotState",
+        "useTerminalSlot"
+      ],
+      "lines": 22
+    },
+    "src/features/connection/helpers/bridge.ts": {
+      "purpose": "serializeCommand — the typed RN→WebView control channel.",
+      "exports": [
+        "serializeCommand"
+      ],
+      "lines": 5
+    },
+    "src/features/connection/helpers/create-prompt.ts": {
+      "purpose": "The create-failed popup with Retry, fired at the event site (not a useEffect reaction).",
+      "exports": [
+        "promptCreateFailed"
+      ],
+      "lines": 14
+    },
+    "src/features/connection/helpers/retry-info.ts": {
+      "purpose": "Human text for the reconnect state (next attempt / gave up).",
+      "exports": [
+        "retryInfo"
+      ],
+      "lines": 20
+    },
+    "src/features/connection/helpers/socket-event.guards.ts": {
+      "purpose": "Type predicates (value is X) for the parser — never `as` casts. unknown is confined here and never escapes into the app.",
+      "exports": [
+        "Json",
+        "createStatus",
+        "isRecord",
+        "isTerminalSummary",
+        "isWindowPresence",
+        "listOf",
+        "text"
+      ],
+      "lines": 44
+    },
+    "src/features/connection/helpers/socket-event.parser.ts": {
+      "purpose": "The ONE validation boundary (§15): raw frame → typed SocketEvent, narrowing resource messages by URL. Unknown types/channels/malformed frames return null and never reach a store.",
+      "exports": [
+        "parseSocketEvent"
+      ],
+      "lines": 81
+    },
+    "src/features/connection/index.ts": {
+      "purpose": "Barrel: re-exports ./presentation/ConnectionProvider/ConnectionProvider, ./context/connection.context",
+      "lines": 2
+    },
+    "src/features/connection/presentation/ConnectionControls/ConnectionControls.styles.ts": {
+      "purpose": "Stylesheet for ConnectionControls — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "dotStyleFor",
+        "placeholderColor",
+        "styles"
+      ],
+      "lines": 76
+    },
+    "src/features/connection/presentation/ConnectionControls/ConnectionControls.tsx": {
+      "purpose": "Url field + status dot + Connect/Disconnect + Retry now + next-attempt info.",
+      "exports": [
+        "ConnectionControls"
+      ],
+      "lines": 46
+    },
+    "src/features/connection/presentation/ConnectionControls/useConnectionControls.ts": {
+      "purpose": "The only subscriber to socket-manager; derives the control state.",
+      "exports": [
+        "useConnectionControls"
+      ],
+      "lines": 31
+    },
+    "src/features/connection/presentation/ConnectionProvider/ConnectionProvider.styles.ts": {
+      "purpose": "Stylesheet for ConnectionProvider — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "hiddenStyle",
+        "styles",
+        "viewportStyle"
+      ],
+      "lines": 31
+    },
+    "src/features/connection/presentation/ConnectionProvider/ConnectionProvider.tsx": {
+      "purpose": "App-root provider: mounts the ONE WebView socket and exposes send() via context.",
+      "exports": [
+        "ConnectionProvider",
+        "ConnectionProviderProps"
+      ],
+      "lines": 35
+    },
+    "src/features/connection/presentation/ConnectionProvider/useConnectionProvider.ts": {
+      "purpose": "Wiring only: builds the WebView html, the send() callback, and delegates every inbound frame to useSocketEvents.",
+      "exports": [
+        "useConnectionProvider"
+      ],
+      "lines": 16
+    },
+    "src/features/connection/presentation/ConnectionProvider/useSocketEvents.ts": {
+      "purpose": "THE SINGLE REGISTRATION POINT for every inbound socket event (§15): one exhaustive switch over SocketEvent → stores. Adding an event = a variant + a case, nowhere else. Socket handling never appears in a component.",
+      "exports": [
+        "useSocketEvents"
+      ],
+      "lines": 84
+    },
+    "src/features/connection/presentation/ConnectionProvider/useTerminalViewport.ts": {
+      "purpose": "Computes the terminal render size from the screen — width = full device width, height = window minus safe-area insets and the header + key-bar chrome — reactively (useWindowDimensions/useSafeAreaInsets). This is the ONE size source used for the shared WebView both on-screen and off-screen, so create() measures the real width (the old 1x1 offscreen style spawned the pty at ~2 columns → vertical text) and cols scale with the device. terminalViewportSize is the pure, tested core.",
+      "exports": [
+        "TerminalViewport",
+        "terminalViewportSize",
+        "useTerminalViewport"
+      ],
+      "lines": 23
+    },
+    "src/features/connection/presentation/SocketBridge/SocketBridge.styles.ts": {
+      "purpose": "Stylesheet for SocketBridge — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 9
+    },
+    "src/features/connection/presentation/SocketBridge/SocketBridge.tsx": {
+      "purpose": "The ONE react-native-webview that hosts xterm + the WebSocket. forwardRef send(command); hands raw frames up to the single parser. scrollEnabled={false}: the WebView's native scroll gesture competed with xterm's in-WebView touch-scroll handler, making the terminal scroll intermittently/not at all; the page never scrolls natively (xterm scrolls its own viewport), so disabling it lets the DOM touch handler own the drag.",
+      "exports": [
+        "SocketBridge",
+        "SocketBridgeHandle",
+        "SocketBridgeProps"
+      ],
+      "lines": 45
+    },
+    "src/features/connection/presentation/TerminalOverlay/TerminalOverlay.styles.ts": {
+      "purpose": "Stylesheet for TerminalOverlay — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 38
+    },
+    "src/features/connection/presentation/TerminalOverlay/TerminalOverlay.tsx": {
+      "purpose": "The terminal \"page\": header + measured viewport + accessory key bar. Rendered off slot.open, not a route.",
+      "exports": [
+        "TerminalOverlay"
+      ],
+      "lines": 32
+    },
+    "src/features/connection/presentation/TerminalOverlay/useTerminalOverlay.ts": {
+      "purpose": "Positions the shared WebView into the measured viewport and routes key/ctrl/fit commands; titles the open terminal from its window's slice.",
+      "exports": [
+        "useTerminalOverlay"
+      ],
+      "lines": 43
+    },
+    "src/features/connection/types/bridge.types.ts": {
+      "purpose": "The outbound BridgeCommand union, tags derived from BRIDGE_COMMANDS.",
+      "exports": [
+        "BridgeCommand"
+      ],
+      "lines": 14
+    },
+    "src/features/connection/types/connection.types.ts": {
+      "purpose": "Named Rect contract for viewport measurement.",
+      "exports": [
+        "Rect"
+      ],
+      "lines": 6
+    },
+    "src/features/connection/types/socket-event.types.ts": {
+      "purpose": "The inbound SocketEvent discriminated union — one named interface per variant, tags derived from SOCKET_EVENTS, concrete fields, no unknown. A new event fails to compile until handled.",
+      "exports": [
+        "ErrorEvent",
+        "ReadyEvent",
+        "SessionsEvent",
+        "SocketEvent",
+        "StatusEvent",
+        "TerminalCreatedEvent",
+        "TerminalExitEvent",
+        "TerminalsEvent"
+      ],
+      "lines": 53
+    },
+    "src/features/sessions/controllers/sessions.store.ts": {
+      "purpose": "The live windows list — one line from createResourceStore, keyed by the `sessions` event url.",
+      "exports": [
+        "useSessionsStore"
+      ],
+      "lines": 4
+    },
+    "src/features/sessions/controllers/terminals.store.ts": {
+      "purpose": "Each window's terminals — one line from createResourceStore, keyed by the `session:<id>/terminals` event url, so windows are isolated.",
+      "exports": [
+        "useTerminalsStore"
+      ],
+      "lines": 4
+    },
+    "src/features/sessions/index.ts": {
+      "purpose": "Barrel: re-exports ./presentation/SessionsScreen/SessionsScreen, ./presentation/SessionTerminalsScreen/SessionTerminalsScreen",
+      "lines": 2
+    },
+    "src/features/sessions/presentation/SessionTerminalsScreen/SessionTerminalsScreen.styles.ts": {
+      "purpose": "Stylesheet for SessionTerminalsScreen — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 36
+    },
+    "src/features/sessions/presentation/SessionTerminalsScreen/SessionTerminalsScreen.tsx": {
+      "purpose": "A window's terminals list with + New.",
+      "exports": [
+        "SessionTerminalsScreen"
+      ],
+      "lines": 35
+    },
+    "src/features/sessions/presentation/SessionTerminalsScreen/useSessionTerminals.ts": {
+      "purpose": "Requests the window's terminals on mount (the one allowed useEffect), reads that window's slice, opens a terminal, and creates one in THIS window (window-targeted).",
+      "exports": [
+        "useSessionTerminals"
+      ],
+      "lines": 27
+    },
+    "src/features/sessions/presentation/SessionsScreen/SessionsScreen.styles.ts": {
+      "purpose": "Stylesheet for SessionsScreen — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 35
+    },
+    "src/features/sessions/presentation/SessionsScreen/SessionsScreen.tsx": {
+      "purpose": "First page: the live VS Code windows (sessions).",
+      "exports": [
+        "SessionsScreen"
+      ],
+      "lines": 44
+    },
+    "src/features/sessions/presentation/SessionsScreen/useSessionsScreen.ts": {
+      "purpose": "Reads the sessions slice + connection status.",
+      "exports": [
+        "useSessionsScreen"
+      ],
+      "lines": 12
+    },
+    "src/features/sessions/presentation/sub_components/SessionCard/SessionCard.styles.ts": {
+      "purpose": "Stylesheet for SessionCard — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 40
+    },
+    "src/features/sessions/presentation/sub_components/SessionCard/SessionCard.tsx": {
+      "purpose": "One window row: name + workspace path.",
+      "exports": [
+        "SessionCard",
+        "SessionCardProps"
+      ],
+      "lines": 26
+    },
+    "src/features/sessions/presentation/sub_components/TerminalCard/TerminalCard.styles.ts": {
+      "purpose": "Stylesheet for TerminalCard — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 32
+    },
+    "src/features/sessions/presentation/sub_components/TerminalCard/TerminalCard.tsx": {
+      "purpose": "One terminal row: name + cwd + shell type.",
+      "exports": [
+        "TerminalCard",
+        "TerminalCardProps"
+      ],
+      "lines": 25
+    },
+    "src/features/terminal/constants/terminal.constants.ts": {
+      "purpose": "Key kinds, the accessory KEY_BAR layout, and the KeyBarKey contract.",
+      "exports": [
+        "KEY_BAR",
+        "KEY_KINDS",
+        "KEY_SEQUENCES",
+        "KeyBarKey",
+        "TERMINAL_DEFAULTS",
+        "TERMINAL_STORE"
+      ],
+      "lines": 45
+    },
+    "src/features/terminal/helpers/terminal-config.ts": {
+      "purpose": "Maps theme tokens into the xterm html config.",
+      "exports": [
+        "terminalHtmlConfig"
+      ],
+      "lines": 11
+    },
+    "src/features/terminal/index.ts": {
+      "purpose": "Barrel: re-exports ./types/terminal.types",
+      "lines": 1
+    },
+    "src/features/terminal/presentation/sub_components/AccessoryKeyBar/AccessoryKeyBar.styles.ts": {
+      "purpose": "Stylesheet for AccessoryKeyBar — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 16
+    },
+    "src/features/terminal/presentation/sub_components/AccessoryKeyBar/AccessoryKeyBar.tsx": {
+      "purpose": "The mandatory accessory key bar (esc/ctrl/tab/arrows/pipe/slash) above the keyboard.",
+      "exports": [
+        "AccessoryKeyBar",
+        "AccessoryKeyBarProps"
+      ],
+      "lines": 35
+    },
+    "src/features/terminal/presentation/sub_components/KeyBarButton/KeyBarButton.styles.ts": {
+      "purpose": "Stylesheet for KeyBarButton — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "exports": [
+        "styles"
+      ],
+      "lines": 31
+    },
+    "src/features/terminal/presentation/sub_components/KeyBarButton/KeyBarButton.tsx": {
+      "purpose": "One key-bar button; armed state for ctrl.",
+      "exports": [
+        "KeyBarButton",
+        "KeyBarButtonProps"
+      ],
+      "lines": 20
+    },
+    "src/features/terminal/types/terminal.types.ts": {
+      "purpose": "Named TerminalHtmlConfig contract for the WebView document.",
+      "exports": [
+        "TerminalHtmlConfig"
+      ],
+      "lines": 8
+    },
+    "src/features/terminal/webview/terminal-bootstrap.ts": {
+      "purpose": "Browser JS injected into the WebView: creates xterm, loads the WebGL renderer with a try/catch canvas fallback and an onContextLoss dispose (runtime GPU-context loss auto-reverts to canvas instead of a blank terminal), opens the one-shot ReconnectingWebSocket, maps server events<->xterm, requests attach on switch. A passive touchmove handler translates drag into scrolling because xterm has no touch scrolling on its own: a normal buffer scrolls via term.scrollLines() per cell-height and flings with a requestAnimationFrame momentum glide; a mouse-tracking TUI (detected by the ALTERNATE screen plus mouse mode, not mouse mode alone) forwards a distance-throttled wheel event to the pty and drops the glide (each glide frame there is a network redraw). SWITCH does a full term.reset() (RIS), never term.clear(), so a previous TUI's alt-screen/mouse mode cannot leak into the next terminal and make a plain shell print SGR wheel-report garbage; the server snapshot restores the new terminal's real modes on attach. attach loads the full retained scrollback so a normal shell has history. No debug logging ships (the scroll investigation's temporary logs were removed). Protocol names are interpolated from the shared constants so the injected JS cannot drift.",
+      "exports": [
+        "BOOTSTRAP_JS"
+      ],
+      "lines": 231
+    },
+    "src/features/terminal/webview/terminal-html.ts": {
+      "purpose": "Assembles the self-contained WebView document: strict CSP, inlined vendor + bootstrap, injected theme.",
+      "exports": [
+        "buildTerminalHtml"
+      ],
+      "lines": 42
+    },
+    "src/navigation/RootNavigator.tsx": {
+      "purpose": "React Navigation native stack: Sessions → SessionTerminals.",
+      "exports": [
+        "RootNavigator"
+      ],
+      "lines": 15
+    },
+    "src/navigation/index.ts": {
+      "purpose": "Barrel: re-exports ./RootNavigator, ./routes",
+      "lines": 2
+    },
+    "src/navigation/routes.ts": {
+      "purpose": "Route names + typed route params.",
+      "exports": [
+        "ROUTES",
+        "RootStackParamList"
+      ],
+      "lines": 9
+    },
+    "src/platform/_template/index.ts": {
+      "purpose": "Barrel: re-exports ./template, ./template.types",
+      "lines": 2
+    },
+    "src/platform/_template/template.android.ts": {
+      "purpose": "Copy-ready template — layout reference only, not wired into the app",
+      "exports": [
+        "templatePlatform"
+      ],
+      "lines": 6
+    },
+    "src/platform/_template/template.ios.ts": {
+      "purpose": "Copy-ready template — layout reference only, not wired into the app",
+      "exports": [
+        "templatePlatform"
+      ],
+      "lines": 6
+    },
+    "src/platform/_template/template.ts": {
+      "purpose": "Copy-ready template — layout reference only, not wired into the app",
+      "exports": [
+        "templatePlatform"
+      ],
+      "lines": 8
+    },
+    "src/platform/_template/template.types.ts": {
+      "purpose": "Copy-ready template — layout reference only, not wired into the app",
+      "exports": [
+        "TemplatePlatform"
+      ],
+      "lines": 4
+    },
+    "src/platform/keyboard/index.ts": {
+      "purpose": "Barrel: re-exports ./keyboard, ./keyboard.types",
+      "lines": 2
+    },
+    "src/platform/keyboard/keyboard.android.ts": {
+      "purpose": "Android keyboard avoid behavior (undefined).",
+      "exports": [
+        "keyboardAvoidBehavior"
+      ],
+      "lines": 3
+    },
+    "src/platform/keyboard/keyboard.ios.ts": {
+      "purpose": "iOS keyboard avoid behavior (padding).",
+      "exports": [
+        "keyboardAvoidBehavior"
+      ],
+      "lines": 3
+    },
+    "src/platform/keyboard/keyboard.ts": {
+      "purpose": "Fallback keyboard behavior.",
+      "exports": [
+        "keyboardAvoidBehavior"
+      ],
+      "lines": 3
+    },
+    "src/platform/keyboard/keyboard.types.ts": {
+      "purpose": "The keyboard platform interface (KeyboardAvoidBehavior).",
+      "exports": [
+        "KeyboardAvoidBehavior"
+      ],
+      "lines": 1
+    }
+  },
+  "tooling": {
+    "docs": {
+      "check": "npm run docs:check — fails on undocumented/stale/purposeless entries or drifted exports+lines (RULEBOOK §17)",
+      "sync": "npm run docs:sync — regenerates the mechanical fields and lists files still needing a purpose",
+      "script": "scripts/docs.mjs"
+    }
+  }
+}

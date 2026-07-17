@@ -1,0 +1,668 @@
+{
+  "repo": "mobile-bridge-extension",
+  "role": "The machine side: a VS Code extension hosting a WebSocket server that exposes terminals, filesystem, git and window presence to the phone.",
+  "entry": "src/extension.ts -> src/application.ts (composition root)",
+  "docs": {
+    "rules": "docs/RULEBOOK.md",
+    "map": "MODULE_MAP.md",
+    "silentPaths": "docs/SILENT-PATHS.md",
+    "umbrella": "../CLAUDE.md"
+  },
+  "note": "Code carries NO comments by rule (RULEBOOK §1). This manifest is the per-file documentation of record; MODULE_MAP.md is the module-level map. Keep both current in the same change as the code.",
+  "channels": [
+    "terminal",
+    "filesystem",
+    "git",
+    "resource",
+    "hub"
+  ],
+  "files": {
+    "src/application.ts": {
+      "purpose": "Composition root — the ONLY place features are constructed and wired. Owns the shared TerminalService, registers controllers on the router, wires the hub relay, subscribes to config changes (the cross-window enabled/port/host bus — port or host change restarts the hub via coordinator.restart()), and surfaces server failures as a VS Code error card with Retry (§14).",
+      "exports": [
+        "Application"
+      ],
+      "lines": 158
+    },
+    "src/common/constants/app.constants.ts": {
+      "purpose": "App identity, config section/keys, defaults, command ids, server-error action labels, VS Code command ids. No hardcoded values in logic (§3).",
+      "exports": [
+        "APP",
+        "COMMANDS",
+        "CONFIG_KEYS",
+        "CONNECTION_HOSTS",
+        "DEFAULT_CONNECTION",
+        "SERVER_ERROR_ACTIONS",
+        "VSCODE_COMMANDS"
+      ],
+      "lines": 38
+    },
+    "src/common/constants/channel.constants.ts": {
+      "purpose": "WebSocket channel names (terminal/filesystem/git/resource/hub) + the shared error event name.",
+      "exports": [
+        "CHANNELS",
+        "COMMON_EVENTS"
+      ],
+      "lines": 11
+    },
+    "src/common/constants/index.ts": {
+      "purpose": "Barrel: re-exports ./app.constants, ./channel.constants, ./runtime.constants",
+      "lines": 3
+    },
+    "src/common/constants/runtime.constants.ts": {
+      "purpose": "Node/OS vocabulary used in logic: errno codes (EADDRINUSE/EPERM) and platform keys (win32/darwin) — never bare literals (§16).",
+      "exports": [
+        "ERRNO",
+        "PERMANENT_SPAWN_ERRORS",
+        "PLATFORMS"
+      ],
+      "lines": 19
+    },
+    "src/common/core/base-controller.ts": {
+      "purpose": "BaseController = action-map dispatch + error handling + response/emit helpers. Features declare only channel + actions; emit() stamps the originating window (§15).",
+      "exports": [
+        "BaseController"
+      ],
+      "lines": 50
+    },
+    "src/common/core/base-disposable.ts": {
+      "purpose": "Tracks child disposables and disposes them safely; one failure never aborts the rest (a registered silent path).",
+      "exports": [
+        "BaseDisposable"
+      ],
+      "lines": 25
+    },
+    "src/common/core/base-service.ts": {
+      "purpose": "BaseService = BaseDisposable + LoggerService. Base for every domain service.",
+      "exports": [
+        "BaseService"
+      ],
+      "lines": 6
+    },
+    "src/common/core/index.ts": {
+      "purpose": "Barrel: re-exports ./base-disposable, ./base-service, ./base-controller",
+      "lines": 3
+    },
+    "src/common/helpers/index.ts": {
+      "purpose": "Barrel: re-exports ./message.helper",
+      "lines": 1
+    },
+    "src/common/helpers/message.helper.ts": {
+      "purpose": "parseInbound: the ONE inbound validation boundary — turns a raw frame into a named InboundMessage (incl. the optional window target) or undefined (§15).",
+      "exports": [
+        "parseInbound"
+      ],
+      "lines": 19
+    },
+    "src/common/services/config.service.ts": {
+      "purpose": "Reads mobileBridge.* settings: host/port/shell/ownTerminals/enabled. Config is the single source of truth and the cross-window state bus.",
+      "exports": [
+        "ConfigService"
+      ],
+      "lines": 28
+    },
+    "src/common/services/index.ts": {
+      "purpose": "Barrel: re-exports ./logger.service, ./config.service",
+      "lines": 2
+    },
+    "src/common/services/logger.service.ts": {
+      "purpose": "Singleton output-channel logger. All logging goes through this — never console.*.",
+      "exports": [
+        "LoggerService"
+      ],
+      "lines": 41
+    },
+    "src/common/types/config.types.ts": {
+      "purpose": "Named connection config contract.",
+      "exports": [
+        "ConnectionConfig"
+      ],
+      "lines": 4
+    },
+    "src/common/types/index.ts": {
+      "purpose": "Barrel: re-exports ./message.types, ./config.types",
+      "lines": 2
+    },
+    "src/common/types/message.types.ts": {
+      "purpose": "The wire contract: InboundMessage/OutboundMessage (both carry the optional window target), RelayFrame, IClientSession, IBroadcaster, IFrameRelay, IMessageHandler. Named types only (§4/§15).",
+      "exports": [
+        "ActionHandler",
+        "IBroadcaster",
+        "IClientSession",
+        "IFrameRelay",
+        "IMessageHandler",
+        "InboundMessage",
+        "OutboundMessage",
+        "RelayFrame"
+      ],
+      "lines": 45
+    },
+    "src/common/utils/id.util.ts": {
+      "purpose": "Prefixed unique id generation (windows, clients, terminals).",
+      "exports": [
+        "generateId"
+      ],
+      "lines": 6
+    },
+    "src/common/utils/index.ts": {
+      "purpose": "Barrel: re-exports ./id.util, ./nonce.util, ./process.util",
+      "lines": 4
+    },
+    "src/common/utils/network.util.ts": {
+      "purpose": "lanAddress()/pickLanAddress() — first external IPv4 of the machine, so the sidebar can show/copy the phone-reachable ws://<lan>:<port> when the server is bound to 0.0.0.0 (0.0.0.0 itself is not dialable).",
+      "lines": 24,
+      "exports": [
+        "lanAddress",
+        "pickLanAddress"
+      ]
+    },
+    "src/common/utils/nonce.util.ts": {
+      "purpose": "Nonce generation for the webview CSP.",
+      "exports": [
+        "generateNonce"
+      ],
+      "lines": 5
+    },
+    "src/common/utils/process.util.ts": {
+      "purpose": "isProcessAlive(pid) — liveness gate used to prune dead windows and stale hub markers.",
+      "exports": [
+        "isProcessAlive"
+      ],
+      "lines": 9
+    },
+    "src/extension.ts": {
+      "purpose": "VS Code entry: activate/deactivate. Builds Application, registers the sidebar + start/stop commands. Thin by rule (§2).",
+      "exports": [
+        "activate",
+        "deactivate"
+      ],
+      "lines": 22
+    },
+    "src/features/connection/client-session.ts": {
+      "purpose": "One connected client: id + send + close over its socket.",
+      "exports": [
+        "ClientSession"
+      ],
+      "lines": 19
+    },
+    "src/features/connection/connection.server.ts": {
+      "purpose": "The WebSocket server. Owns client sessions, routes inbound frames, and broadcasts. Bind failure per §14: EADDRINUSE → onBindConflict (hub election); any other error → discard the dead server (so running cannot lie), record lastError, notify onError → error card + Retry. broadcast() also reaches attached relay targets, which is how a member window's events leave a window with no clients.",
+      "exports": [
+        "ConnectionServer"
+      ],
+      "lines": 159
+    },
+    "src/features/connection/index.ts": {
+      "purpose": "Barrel: re-exports ./client-session, ./message-router, ./connection.server",
+      "lines": 3
+    },
+    "src/features/connection/message-router.ts": {
+      "purpose": "The ONE dispatcher (§15): member reply → relay back; window targets another window → forward; otherwise dispatch locally by channel.",
+      "exports": [
+        "MessageRouter"
+      ],
+      "lines": 48
+    },
+    "src/features/filesystem/constants/filesystem.constants.ts": {
+      "purpose": "Filesystem actions, events, change kinds, ignored prefixes.",
+      "exports": [
+        "FS_ACTIONS",
+        "FS_CHANGE_KINDS",
+        "FS_EVENTS",
+        "IGNORED_PREFIXES"
+      ],
+      "lines": 20
+    },
+    "src/features/filesystem/filesystem.controller.ts": {
+      "purpose": "Transport for the filesystem channel: tree/read/watch → tree/content/changed/watching.",
+      "exports": [
+        "FileSystemController"
+      ],
+      "lines": 52
+    },
+    "src/features/filesystem/filesystem.service.ts": {
+      "purpose": "Workspace tree + file read via vscode.workspace.fs, ignoring .git/node_modules.",
+      "exports": [
+        "FileSystemService"
+      ],
+      "lines": 30
+    },
+    "src/features/filesystem/index.ts": {
+      "purpose": "Barrel: re-exports ./filesystem.service, ./filesystem.controller",
+      "lines": 2
+    },
+    "src/features/filesystem/types/filesystem.types.ts": {
+      "purpose": "Named filesystem payload contracts.",
+      "exports": [
+        "FileNode",
+        "FileNodeType",
+        "ReadPayload",
+        "TreePayload"
+      ],
+      "lines": 15
+    },
+    "src/features/forwarding/constants/forwarding.constants.ts": {
+      "purpose": "Tunnel status values, provider ids, labels, docs URLs, roadmap steps.",
+      "exports": [
+        "TUNNEL_COMMANDS",
+        "TUNNEL_DOCS",
+        "TUNNEL_LABELS",
+        "TUNNEL_STATUS"
+      ],
+      "lines": 23
+    },
+    "src/features/forwarding/forwarding.service.ts": {
+      "purpose": "Tunnel options + availability (Local/Cloudflare/Tailscale) for the sidebar. Not on the socket.",
+      "exports": [
+        "ForwardingService"
+      ],
+      "lines": 31
+    },
+    "src/features/forwarding/helpers/command.helper.ts": {
+      "purpose": "isCommandAvailable via spawn — event-driven CLI detection, no timers; absent CLI resolves false (drives the badge).",
+      "exports": [
+        "isCommandAvailable"
+      ],
+      "lines": 13
+    },
+    "src/features/forwarding/helpers/index.ts": {
+      "purpose": "Barrel: re-exports ./command.helper",
+      "lines": 1
+    },
+    "src/features/forwarding/index.ts": {
+      "purpose": "Barrel: re-exports ./forwarding.service, ./types/forwarding.types",
+      "lines": 2
+    },
+    "src/features/forwarding/providers/cloudflare-tunnel.provider.ts": {
+      "purpose": "Cloudflare tunnel option: CLI detection + manual roadmap.",
+      "exports": [
+        "CloudflareTunnelProvider"
+      ],
+      "lines": 27
+    },
+    "src/features/forwarding/providers/local.provider.ts": {
+      "purpose": "Local (LAN) tunnel option — always available.",
+      "exports": [
+        "LocalProvider"
+      ],
+      "lines": 27
+    },
+    "src/features/forwarding/providers/tailscale-tunnel.provider.ts": {
+      "purpose": "Tailscale tunnel option: CLI detection + manual roadmap.",
+      "exports": [
+        "TailscaleTunnelProvider"
+      ],
+      "lines": 27
+    },
+    "src/features/forwarding/types/forwarding.types.ts": {
+      "purpose": "Named tunnel contracts: ITunnelProvider, TunnelOption, TunnelStatus (derived from constants).",
+      "exports": [
+        "ITunnelProvider",
+        "RoadmapStep",
+        "TunnelOption",
+        "TunnelRoadmap",
+        "TunnelStatus",
+        "TunnelType"
+      ],
+      "lines": 31
+    },
+    "src/features/git/constants/git.constants.ts": {
+      "purpose": "Git extension id, actions, events, detached-HEAD label.",
+      "exports": [
+        "DETACHED_HEAD",
+        "GIT_ACTIONS",
+        "GIT_EVENTS",
+        "GIT_EXTENSION_ID"
+      ],
+      "lines": 11
+    },
+    "src/features/git/git.controller.ts": {
+      "purpose": "Transport for the git channel: status → status, plus live change events.",
+      "exports": [
+        "GitController"
+      ],
+      "lines": 36
+    },
+    "src/features/git/git.service.ts": {
+      "purpose": "Repo status via the vscode.git extension API. NOTE: status() returns [] when the API is absent — a known §14 violation (broken is indistinguishable from \"no repos\"), pending fix.",
+      "exports": [
+        "GitService"
+      ],
+      "lines": 41
+    },
+    "src/features/git/index.ts": {
+      "purpose": "Barrel: re-exports ./git.service, ./git.controller",
+      "lines": 2
+    },
+    "src/features/git/types/git.types.ts": {
+      "purpose": "Named git API + status contracts.",
+      "exports": [
+        "GitApi",
+        "GitChange",
+        "GitChangeInfo",
+        "GitExtension",
+        "GitRepository",
+        "GitRepositoryState",
+        "GitStatusPayload",
+        "RepositoryStatus"
+      ],
+      "lines": 42
+    },
+    "src/features/hub/constants/hub.constants.ts": {
+      "purpose": "Marker filename, hub actions, and hub role values.",
+      "exports": [
+        "HUB",
+        "HUB_ACTIONS",
+        "HUB_ROLES"
+      ],
+      "lines": 15
+    },
+    "src/features/hub/hub-client.ts": {
+      "purpose": "A member's pipe to the hub. Implements IClientSession, so the member's OWN router treats the hub exactly like a phone: inbound frames route to its controllers, replies/events go back up stamped with this window.",
+      "exports": [
+        "HubClient"
+      ],
+      "lines": 60
+    },
+    "src/features/hub/hub.controller.ts": {
+      "purpose": "Transport for the hub channel: the member register handshake.",
+      "exports": [
+        "HubController"
+      ],
+      "lines": 29
+    },
+    "src/features/hub/hub.coordinator.ts": {
+      "purpose": "Election + role. First window to bind :4599 is the hub (writes globalStorage/hub.json); others become members and connect back. Driven by listening/EADDRINUSE, an fs.watch on the marker, and member socket-close — no timers. Respects the shared enabled setting so Stop in one window stops the bridge everywhere and nobody re-elects. Exposes role/onRoleChanged/hubName so the sidebar shows the real role.",
+      "exports": [
+        "HubCoordinator"
+      ],
+      "lines": 209
+    },
+    "src/features/hub/hub.relay.ts": {
+      "purpose": "Hub-side routing (Stage 2): forwards window-targeted frames to that member's socket, matches member replies back to the asking phone via a pending Map, broadcasts unsolicited member events. Unreachable window → explicit error; a member that dies with requests in flight fails them rather than hanging (§14).",
+      "exports": [
+        "HubRelay"
+      ],
+      "lines": 97
+    },
+    "src/features/hub/index.ts": {
+      "purpose": "Barrel: re-exports ./hub.controller, ./hub.coordinator, ./member-registry, ./hub.relay, ./types/hub.types",
+      "lines": 5
+    },
+    "src/features/hub/member-registry.ts": {
+      "purpose": "Map<windowId → member socket> plus Map<clientId → windowId> for O(1) removal in both directions (§11).",
+      "exports": [
+        "MemberRegistry"
+      ],
+      "lines": 39
+    },
+    "src/features/hub/types/hub.types.ts": {
+      "purpose": "Named hub contracts: HubRole (derived from constants), HubMarker, MemberRegistration, PendingRelay.",
+      "exports": [
+        "HubMarker",
+        "HubRole",
+        "MemberRegistration",
+        "PendingRelay"
+      ],
+      "lines": 21
+    },
+    "src/features/owned-terminal/constants/owned-terminal.constants.ts": {
+      "purpose": "Profile id/title, saved-state key, VS Code default-profile setting prefix and platform keys.",
+      "exports": [
+        "OWNED_TERMINAL",
+        "VSCODE_TERMINAL"
+      ],
+      "lines": 14
+    },
+    "src/features/owned-terminal/default-profile.manager.ts": {
+      "purpose": "Makes our profile the default terminal when mobileBridge.ownTerminals is on (default). Saves the previous terminal.integrated.defaultProfile.<os> to globalState and restores it when turned off. Reconciles on onDidChangeConfiguration — no timers.",
+      "exports": [
+        "DefaultProfileManager"
+      ],
+      "lines": 78
+    },
+    "src/features/owned-terminal/index.ts": {
+      "purpose": "Barrel: re-exports ./owned-terminal.provider, ./owned-terminal.pty, ./default-profile.manager, ./constants/owned-terminal.constants",
+      "lines": 6
+    },
+    "src/features/owned-terminal/owned-terminal.focus-manager.ts": {
+      "purpose": "Watches window.onDidChangeActiveTerminal and, when the machine focuses one of OUR panel terminals (creationOptions.pty instanceof OwnedTerminalPty — narrowed via 'pty' in options, no cast), calls restorePanelSize() so the machine reclaims its width after the phone shrank the shared pty to mobile width (last-accessor-owns-width).",
+      "lines": 20,
+      "exports": [
+        "OwnedTerminalFocusManager"
+      ]
+    },
+    "src/features/owned-terminal/owned-terminal.presenter.ts": {
+      "purpose": "Implements ITerminalPresenter: surfaces a phone-created session as a REAL VS Code panel terminal (createTerminal with our Pseudoterminal). Without it a phone create spawned a hidden pty the user could never see. The interface lives in the terminal feature so terminal does not depend on owned-terminal (dependency inversion).",
+      "exports": [
+        "OwnedTerminalPresenter"
+      ],
+      "lines": 9
+    },
+    "src/features/owned-terminal/owned-terminal.provider.ts": {
+      "purpose": "TerminalProfileProvider: makes a VS Code terminal extension-owned. Creates a TerminalService session and returns a TerminalProfile backed by our Pseudoterminal — so the same pty renders in the panel AND streams to the phone.",
+      "exports": [
+        "OwnedTerminalProvider"
+      ],
+      "lines": 28
+    },
+    "src/features/owned-terminal/owned-terminal.pty.ts": {
+      "purpose": "The Pseudoterminal bridging a node-pty session to the VS Code panel: onDidWrite <- pty data (snapshot flushed on open), handleInput -> pty, setDimensions -> resize, onDidClose <- exit. A DELIBERATE kill (session.wasKilled) closes with NO exit code so VS Code stays quiet; a non-zero code the shell produced itself is reported. Forwarding the signal-death code 1 of an intentional kill produced a false \"terminal process terminated with exit code: 1\" notification. Owns the panel's width: setDimensions remembers the size VS Code reports and restorePanelSize() re-applies it, so after the phone shrank the shared pty to mobile width the machine reclaims its width on focus (OwnedTerminalFocusManager) or on the first keystroke (handleInput).",
+      "exports": [
+        "OwnedTerminalPty"
+      ],
+      "lines": 50
+    },
+    "src/features/presence/constants/presence.constants.ts": {
+      "purpose": "Presence dir/suffix and the fallback window name.",
+      "exports": [
+        "PRESENCE"
+      ],
+      "lines": 5
+    },
+    "src/features/presence/index.ts": {
+      "purpose": "Barrel: re-exports ./presence.service, ./types/presence.types",
+      "lines": 2
+    },
+    "src/features/presence/presence.service.ts": {
+      "purpose": "Registers this window into the shared globalStorage/windows/ dir — the file exists <=> window OPEN, deleted on close (open/closed, NOT focus). Lists live windows, pruning dead pids. fs.watch -> refresh() notifies listeners ONLY when the window set actually changed (fs.watch fires twice per file op on macOS; deduping by comparing the list keeps it timer-free, §5). Listeners are a Set, so subscribing never clobbers. This is why window open/close sync works across windows WITHOUT the hub relay: presence is a shared file, not process state.",
+      "exports": [
+        "PresenceService"
+      ],
+      "lines": 131
+    },
+    "src/features/presence/types/presence.types.ts": {
+      "purpose": "Named WindowPresence contract (id/name/workspacePath/pid/openedAt) + PresenceListener.",
+      "exports": [
+        "PresenceListener",
+        "WindowPresence"
+      ],
+      "lines": 9
+    },
+    "src/features/resource/constants/resource.constants.ts": {
+      "purpose": "Resource segment names (sessions/session/terminals) and query keys.",
+      "exports": [
+        "RESOURCE_QUERY",
+        "RESOURCE_SEGMENTS"
+      ],
+      "lines": 9
+    },
+    "src/features/resource/helpers/url.ts": {
+      "purpose": "parseResourceUrl: splits path segments and reads the query with URLSearchParams — never regex (§13).",
+      "exports": [
+        "parseResourceUrl"
+      ],
+      "lines": 15
+    },
+    "src/features/resource/index.ts": {
+      "purpose": "Barrel: re-exports ./resource.controller, ./types/resource.types",
+      "lines": 2
+    },
+    "src/features/resource/resource.controller.ts": {
+      "purpose": "URL-addressed metadata queries (§13) on the resource channel: action = url, response event = the same url. Serves sessions (presence) and session:<id>/terminals. A request for another window errors rather than returning [] — a routing failure must be loud, not look like \"no terminals\" (§14).",
+      "exports": [
+        "ResourceController"
+      ],
+      "lines": 69
+    },
+    "src/features/resource/types/resource.types.ts": {
+      "purpose": "Named TerminalSummary + parsed-url contracts.",
+      "exports": [
+        "ParsedResource",
+        "ResourceSegment"
+      ],
+      "lines": 9
+    },
+    "src/features/terminal/constants/terminal.constants.ts": {
+      "purpose": "Terminal defaults (shell/cols/rows/TERM/snapshot size), actions, events, status values, spawn-helper constants.",
+      "exports": [
+        "DEFAULT_TERMINAL",
+        "SPAWN_HELPER",
+        "TERMINAL_ACTIONS",
+        "TERMINAL_EVENTS",
+        "TERMINAL_STATUS"
+      ],
+      "lines": 38
+    },
+    "src/features/terminal/helpers/spawn-failure.ts": {
+      "purpose": "isRetryableSpawnFailure(error) — classifies a pty spawn failure. A bad shell/cwd (ENOENT/EACCES/ENOTDIR/EPERM) can never succeed on retry, so the app must not offer Retry for it; anything else (resource limits, unknown) is transient. Every failure leaves the machine with NO terminal, so the app shows no row either (RULEBOOK §18).",
+      "exports": [
+        "isRetryableSpawnFailure"
+      ],
+      "lines": 6
+    },
+    "src/features/terminal/helpers/spawn-helper.ts": {
+      "purpose": "Ensures the node-pty spawn-helper binary is executable (non-Windows).",
+      "exports": [
+        "ensureExecutable",
+        "ensureSpawnHelperExecutable",
+        "spawnHelperPaths"
+      ],
+      "lines": 39
+    },
+    "src/features/terminal/helpers/summary.ts": {
+      "purpose": "toTerminalSummary(info) — the ONE mapper from a live session to the wire shape {id,name,path,type}. Both the created event and the resource list use it, so the shape a client sees is identical whether it fetched the list or received a push.",
+      "exports": [
+        "toTerminalSummary"
+      ],
+      "lines": 6
+    },
+    "src/features/terminal/index.ts": {
+      "purpose": "Barrel: re-exports ./terminal.service, ./terminal.session, ./terminal.controller",
+      "lines": 6
+    },
+    "src/features/terminal/terminal.controller.ts": {
+      "purpose": "Transport for the terminal channel: create/input/resize/kill/list/attach. Broadcasts data/exit/created stamped with this window. create replies status=success|failed with the reason (§14).",
+      "exports": [
+        "TerminalController"
+      ],
+      "lines": 152
+    },
+    "src/features/terminal/terminal.service.ts": {
+      "purpose": "Owns the session Map and exposes aggregate onData/onExit/onCreated streams, so EVERY session — phone-created or panel-created via the owned-terminal profile — reaches clients through one subscription.",
+      "exports": [
+        "TerminalService"
+      ],
+      "lines": 82
+    },
+    "src/features/terminal/terminal.session.ts": {
+      "purpose": "One node-pty shell plus a headless xterm emulator fed its stream. snapshot() flushes the emulator write queue (async — serializing right after a write returns an empty screen) then serializes the CURRENT screen + scrollback, so attach shows what is on screen rather than re-running history (a raw transcript duplicated prompts, broke on clear/vim, and corrupted at a different width). Width follows the active viewer: setViewerSize (a phone attaching) wins over setPanelSize (the VS Code panel); clearViewerSize on detach restores the panel. Tracks wasKilled so a deliberate kill is not reported as a failure.",
+      "exports": [
+        "TerminalSession"
+      ],
+      "lines": 90
+    },
+    "src/features/terminal/types/terminal.types.ts": {
+      "purpose": "Named terminal contracts. TerminalSummary is the WIRE shape a client sees ({id,name,path,type}); TerminalInfo is the internal shape ({id,name,shell,cwd,pid}) and must never be sent as a resource/created payload — mixing them once caused a false \"could not create terminal\" popup for a terminal that was created fine.",
+      "exports": [
+        "CreateTerminalPayload",
+        "ITerminalPresenter",
+        "TerminalAttachPayload",
+        "TerminalCreateStatus",
+        "TerminalCreatedListener",
+        "TerminalCreatedPayload",
+        "TerminalDataListener",
+        "TerminalExitListener",
+        "TerminalGonePayload",
+        "TerminalInfo",
+        "TerminalInputPayload",
+        "TerminalKillPayload",
+        "TerminalResizePayload",
+        "TerminalSessionHandle",
+        "TerminalSessionOptions",
+        "TerminalSize",
+        "TerminalSummary"
+      ],
+      "lines": 93
+    },
+    "src/ui/protocol.ts": {
+      "purpose": "The ONE host⇄webview contract: SERVER_ROLES + UI_MESSAGES vocabularies, ServerRole (derived), ServerState (role/running/host/port/error/hubName), SidebarState, Hostbound/Webviewbound messages.",
+      "exports": [
+        "HostboundMessage",
+        "SERVER_ROLES",
+        "ServerRole",
+        "ServerState",
+        "SidebarState",
+        "UI_MESSAGES",
+        "WebviewboundMessage"
+      ],
+      "lines": 46
+    },
+    "src/ui/sidebar/index.ts": {
+      "purpose": "Barrel: re-exports ./sidebar.view-provider, ./sidebar.constants",
+      "lines": 2
+    },
+    "src/ui/sidebar/sidebar.constants.ts": {
+      "purpose": "View/container ids, webview bundle paths, port bounds.",
+      "exports": [
+        "SIDEBAR"
+      ],
+      "lines": 9
+    },
+    "src/ui/sidebar/sidebar.html.ts": {
+      "purpose": "Builds the CSP + nonce HTML shell referencing the webview bundle.",
+      "exports": [
+        "buildSidebarHtml"
+      ],
+      "lines": 28
+    },
+    "src/ui/sidebar/sidebar.view-provider.ts": {
+      "purpose": "WebviewViewProvider — UI wiring only, no logic (§7). Pushes state (role, error, port) and turns webview messages into service calls. Toggle writes the shared mobileBridge.enabled setting (so Stop reaches every window); Apply persists the port to config so it survives reload and is what the hub marker advertises.",
+      "exports": [
+        "SidebarViewProvider"
+      ],
+      "lines": 122
+    },
+    "src/ui/webview/css.d.ts": {
+      "lines": 1,
+      "purpose": "Ambient declaration so the webview bundle can import style.css through esbuild."
+    },
+    "src/ui/webview/dom.ts": {
+      "purpose": "Tiny el/clear DOM helpers for the webview.",
+      "exports": [
+        "clear",
+        "el"
+      ],
+      "lines": 18
+    },
+    "src/ui/webview/main.ts": {
+      "purpose": "Sidebar panel logic: build-once skeleton + patch render. Shows the real role (hub → ws url + Stop, member → \"hub: <name>\" with no fake Start, stopped, error + reason), port field, tunnel dropdown.",
+      "lines": 158
+    },
+    "src/ui/webview/roadmap.view.ts": {
+      "purpose": "Renders a tunnel option's status badge + manual roadmap + docs link.",
+      "exports": [
+        "RoadmapCallbacks",
+        "renderRoadmap"
+      ],
+      "lines": 51
+    }
+  },
+  "tooling": {
+    "docs": {
+      "check": "npm run docs:check — fails on undocumented/stale/purposeless entries or drifted exports+lines (RULEBOOK §17)",
+      "sync": "npm run docs:sync — regenerates the mechanical fields and lists files still needing a purpose",
+      "script": "scripts/docs.mjs"
+    }
+  }
+}
