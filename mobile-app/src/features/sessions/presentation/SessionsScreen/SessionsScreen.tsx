@@ -30,9 +30,10 @@ export function SessionsScreen() {
           <SessionCard
             session={item}
             onPress={() =>
-              navigation.navigate(ROUTES.SESSION_TERMINALS, {
+              navigation.navigate(ROUTES.WINDOW, {
                 sessionId: item.id,
-                sessionName: item.name
+                sessionName: item.name,
+                workspacePath: item.workspacePath
               })
             }
           />

@@ -2,9 +2,15 @@ import * as vscode from 'vscode';
 import { BaseController } from '../../common/core';
 import { CHANNELS } from '../../common/constants';
 import { ActionHandler, IBroadcaster, IClientSession, InboundMessage } from '../../common/types';
-import { FS_ACTIONS, FS_CHANGE_KINDS, FS_EVENTS } from './constants/filesystem.constants';
+import { PresenceService } from '../presence';
+import {
+  FS_ACTIONS,
+  FS_CHANGE_KINDS,
+  FS_EVENTS,
+  FS_READ_ERRORS
+} from './constants/filesystem.constants';
 import { FileSystemService } from './filesystem.service';
-import { ReadPayload, TreePayload } from './types/filesystem.types';
+import { FileReadPayload, TreePayload } from './types/filesystem.types';
 
 export class FileSystemController extends BaseController {
   readonly channel = CHANNELS.FILESYSTEM;
@@ -16,24 +22,29 @@ export class FileSystemController extends BaseController {
     [FS_ACTIONS.WATCH]: this.onWatch
   };
 
-  constructor(broadcaster: IBroadcaster, private readonly service: FileSystemService) {
+  constructor(
+    broadcaster: IBroadcaster,
+    private readonly service: FileSystemService,
+    private readonly presence: PresenceService
+  ) {
     super(broadcaster);
     this.track(service);
     this.trackFn(() => this.watcher?.dispose());
   }
 
   private async onTree(message: InboundMessage<TreePayload>, client: IClientSession): Promise<void> {
-    const nodes = await this.service.tree(message.payload?.root);
-    client.send(this.response(message, FS_EVENTS.TREE, nodes));
+    const tree = await this.service.tree(message.payload?.root);
+    client.send(this.response(message, FS_EVENTS.TREE, tree));
   }
 
-  private async onRead(message: InboundMessage<ReadPayload>, client: IClientSession): Promise<void> {
+  private async onRead(message: InboundMessage<FileReadPayload>, client: IClientSession): Promise<void> {
     const payload = message.payload;
-    if (!payload) {
+    if (!payload?.path) {
+      client.send(this.errorResponse(message, FS_READ_ERRORS.MISSING_PATH));
       return;
     }
-    const content = await this.service.read(payload.path);
-    client.send(this.response(message, FS_EVENTS.CONTENT, { path: payload.path, content }));
+    const content = await this.service.read(payload.path, payload.offset, payload.limit);
+    client.send(this.response(message, FS_EVENTS.CONTENT, content));
   }
 
   private onWatch(message: InboundMessage, client: IClientSession): void {
@@ -47,6 +58,6 @@ export class FileSystemController extends BaseController {
   }
 
   private notify(uri: vscode.Uri, kind: string): void {
-    this.emit(FS_EVENTS.CHANGED, { path: uri.fsPath, kind });
+    this.emit(FS_EVENTS.CHANGED, { path: uri.fsPath, kind }, this.presence.selfId);
   }
 }

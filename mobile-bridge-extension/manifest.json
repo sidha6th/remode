@@ -14,7 +14,9 @@
     "filesystem",
     "git",
     "resource",
-    "hub"
+    "hub",
+    "editor",
+    "search"
   ],
   "files": {
     "src/application.ts": {
@@ -22,7 +24,7 @@
       "exports": [
         "Application"
       ],
-      "lines": 158
+      "lines": 164
     },
     "src/common/constants/app.constants.ts": {
       "purpose": "App identity, config section/keys, defaults, command ids, server-error action labels, VS Code command ids. No hardcoded values in logic (§3).",
@@ -43,7 +45,7 @@
         "CHANNELS",
         "COMMON_EVENTS"
       ],
-      "lines": 11
+      "lines": 13
     },
     "src/common/constants/index.ts": {
       "purpose": "Barrel: re-exports ./app.constants, ./channel.constants, ./runtime.constants",
@@ -59,11 +61,11 @@
       "lines": 19
     },
     "src/common/core/base-controller.ts": {
-      "purpose": "BaseController = action-map dispatch + error handling + response/emit helpers. Features declare only channel + actions; emit() stamps the originating window (§15).",
+      "purpose": "BaseController = action-map dispatch + error handling + response/emit helpers. Features declare only channel + actions. response()/errorResponse() ECHO message.window on the envelope — owned here, not copy-pasted per handler (§2), and errorResponse must carry it or a client that keys state by window cannot route the failure to the right screen. emit() stamps the originating window it is given (§15).",
       "exports": [
         "BaseController"
       ],
-      "lines": 50
+      "lines": 56
     },
     "src/common/core/base-disposable.ts": {
       "purpose": "Tracks child disposables and disposes them safely; one failure never aborts the rest (a registered silent path).",
@@ -203,29 +205,138 @@
       ],
       "lines": 48
     },
+    "src/features/editor/constants/editor.constants.ts": {
+      "purpose": "Editor channel vocabulary: actions (list/open/close/save), events (editors/opened/saved), byte limits (SNIFF/MAX for binary+tooLarge), and error strings. No bare literals (§3/§16).",
+      "lines": 53,
+      "exports": [
+        "EDITOR_ACTIONS",
+        "EDITOR_COMMANDS",
+        "EDITOR_COMPLETION",
+        "EDITOR_CONFIG",
+        "EDITOR_ERRORS",
+        "EDITOR_EVENTS",
+        "EDITOR_LIMITS"
+      ]
+    },
+    "src/features/editor/editor.controller.ts": {
+      "purpose": "Transport for the editor channel. Actions list/open/close/save; publishes the open-editors list live (stamped presence.selfId, §21) on tab/save/change/close events, DEDUPED by the serialized list so a keystroke that doesn't change the dirty set emits nothing (no timer). open/save error on missing path; save errors on missing content (§14).",
+      "lines": 160,
+      "exports": [
+        "EditorController"
+      ]
+    },
+    "src/features/editor/editor.service.ts": {
+      "purpose": "Domain logic over VS Code's Tabs + document APIs: listOpenEditors (tab groups + dirty docs -> deduped EditorSummary), open (sniff binary/tooLarge, else openTextDocument+showTextDocument so the phone opens the real VS Code tab; returns content+languageId), close (tabGroups.close the matching tab), save (WorkspaceEdit full-range replace -> applyEdit -> document.save() so VS Code's save settings/format-on-save run; echoes post-save text).",
+      "lines": 193,
+      "exports": [
+        "EditorService"
+      ]
+    },
+    "src/features/editor/helpers/completion-map.ts": {
+      "purpose": "Maps VS Code completion/signature results to the phone's wire shapes: toCompletion (label/insertText/type/detail; CompletionItemKind -> CodeMirror type string; snippet inserts fall back to the label) and signaturePayload (active signature label + parameter, sliced from a range label, + docs).",
+      "lines": 65,
+      "exports": [
+        "signaturePayload",
+        "toCompletion"
+      ]
+    },
+    "src/features/editor/helpers/content-guard.ts": {
+      "purpose": "classifyBytes: NUL byte in the first SNIFF bytes -> binary, over MAX bytes -> tooLarge (size wins over sniff). Keeps the editor from shipping megabytes of mojibake for a binary/huge file (§14). Pure/testable.",
+      "lines": 19,
+      "exports": [
+        "ContentClass",
+        "classifyBytes"
+      ]
+    },
+    "src/features/editor/helpers/hover-text.ts": {
+      "purpose": "hoverText: flattens VS Code Hover[] contents (MarkdownString | MarkedString) into one markdown string for the phone's quick-info sheet; no cast needed (both non-string members carry .value).",
+      "lines": 11,
+      "exports": [
+        "hoverText"
+      ]
+    },
+    "src/features/editor/helpers/index.ts": {
+      "purpose": "Barrel: re-exports ./content-guard, ./open-editors",
+      "lines": 4
+    },
+    "src/features/editor/helpers/open-editors.ts": {
+      "purpose": "dedupeEditors: a file open in more than one tab group is one phone tab (Map keyed by path, §11), active OR-ed across groups, dirty attached from the dirty set. Pure/testable without the VS Code Tabs API.",
+      "lines": 25,
+      "exports": [
+        "RawTab",
+        "dedupeEditors"
+      ]
+    },
+    "src/features/editor/index.ts": {
+      "purpose": "Barrel: re-exports the editor controller, service, and types.",
+      "lines": 3
+    },
+    "src/features/editor/types/editor.types.ts": {
+      "purpose": "Named wire shapes for the editor channel: EditorSummary (list row), EditorContent (open/save reply), and the open/close/save request payloads (§4/§15).",
+      "lines": 95,
+      "exports": [
+        "EditorCloseRequest",
+        "EditorCompletionItem",
+        "EditorCompletionsPayload",
+        "EditorCompletionsRequest",
+        "EditorContent",
+        "EditorFocusRequest",
+        "EditorFormatRequest",
+        "EditorHoverPayload",
+        "EditorHoverRequest",
+        "EditorOpenRequest",
+        "EditorSaveRequest",
+        "EditorSignaturePayload",
+        "EditorSignatureRequest",
+        "EditorSummary",
+        "EditorTokensPayload",
+        "EditorTokensRequest"
+      ]
+    },
     "src/features/filesystem/constants/filesystem.constants.ts": {
       "purpose": "Filesystem actions, events, change kinds, ignored prefixes.",
       "exports": [
+        "FILE_NODE_TYPES",
+        "FILE_READ",
         "FS_ACTIONS",
         "FS_CHANGE_KINDS",
         "FS_EVENTS",
+        "FS_READ_ERRORS",
         "IGNORED_PREFIXES"
       ],
-      "lines": 20
+      "lines": 35
     },
     "src/features/filesystem/filesystem.controller.ts": {
       "purpose": "Transport for the filesystem channel: tree/read/watch → tree/content/changed/watching.",
       "exports": [
         "FileSystemController"
       ],
-      "lines": 52
+      "lines": 63
     },
     "src/features/filesystem/filesystem.service.ts": {
       "purpose": "Workspace tree + file read via vscode.workspace.fs, ignoring .git/node_modules.",
       "exports": [
         "FileSystemService"
       ],
-      "lines": 30
+      "lines": 36
+    },
+    "src/features/filesystem/helpers/index.ts": {
+      "purpose": "Barrel for the filesystem helpers (sortEntries).",
+      "lines": 2
+    },
+    "src/features/filesystem/helpers/read-file.ts": {
+      "purpose": "Pure line-pagination for the file detail page: buildContentPage(buffer, path, offset, limit) slices a file into a FileContentPayload page. Sniffs a NUL byte for binary and caps size for tooLarge (both send no lines, §14), splits on \\n with \\r stripped and drops a single trailing empty line. Pure/testable without vscode; keeps the service lean.",
+      "lines": 59,
+      "exports": [
+        "buildContentPage"
+      ]
+    },
+    "src/features/filesystem/helpers/sort-entries.ts": {
+      "purpose": "Sorts a directory listing in VS Code default explorer order: directories before files, then names via Intl.Collator({numeric,sensitivity:base}) with a raw < tiebreak (verified against VS Code compareFileNames). Single source of the file order so the phone renders received order.",
+      "lines": 23,
+      "exports": [
+        "sortEntries"
+      ]
     },
     "src/features/filesystem/index.ts": {
       "purpose": "Barrel: re-exports ./filesystem.service, ./filesystem.controller",
@@ -234,12 +345,15 @@
     "src/features/filesystem/types/filesystem.types.ts": {
       "purpose": "Named filesystem payload contracts.",
       "exports": [
+        "FileChangePayload",
+        "FileContentPayload",
         "FileNode",
         "FileNodeType",
-        "ReadPayload",
+        "FileReadPayload",
+        "FileTreePayload",
         "TreePayload"
       ],
-      "lines": 15
+      "lines": 39
     },
     "src/features/forwarding/constants/forwarding.constants.ts": {
       "purpose": "Tunnel status values, provider ids, labels, docs URLs, roadmap steps.",
@@ -311,24 +425,75 @@
       "exports": [
         "DETACHED_HEAD",
         "GIT_ACTIONS",
+        "GIT_CONTENT",
+        "GIT_CONTENT_ERRORS",
         "GIT_EVENTS",
-        "GIT_EXTENSION_ID"
+        "GIT_EXTENSION_ID",
+        "GIT_GROUPS",
+        "GIT_HUNK_ERRORS",
+        "GIT_INDEX",
+        "GIT_NODE_TYPES",
+        "GIT_REFS",
+        "GIT_REPO_KINDS",
+        "GIT_STAGE_ERRORS",
+        "GIT_STATUS",
+        "GitGroup",
+        "GitRepoKind",
+        "PATH_SEP",
+        "STAGED_WITHOUT_MODIFIED",
+        "STAGED_WITHOUT_ORIGINAL",
+        "WORKING_WITHOUT_MODIFIED",
+        "WORKING_WITHOUT_ORIGINAL"
       ],
-      "lines": 11
+      "lines": 117
     },
     "src/features/git/git.controller.ts": {
-      "purpose": "Transport for the git channel: status → status, plus live change events.",
+      "purpose": "Transport for the git channel: status/tree/diff actions, plus the live machine->phone push. On repo.state.onDidChange it publishes BOTH status and a fresh tree stamped with presence.selfId (BaseController.emit only stamps the window it is given), so staging/editing on the machine reaches the phone without it re-focusing the tab. tree/diff replies echo message.window so the phone can key them by window; a diff with no path is an explicit error, never a silent drop (§14).",
       "exports": [
         "GitController"
       ],
-      "lines": 36
+      "lines": 151
     },
     "src/features/git/git.service.ts": {
-      "purpose": "Repo status via the vscode.git extension API. NOTE: status() returns [] when the API is absent — a known §14 violation (broken is indistinguishable from \"no repos\"), pending fix.",
+      "purpose": "Git domain logic over the vscode.git API. tree() reads ALL FOUR of RepositoryState's change lists: mergeChanges is its own group (conflicts live there, not in workingTreeChanges — omitting it made conflicted files invisible on the phone), indexChanges is staged, and workingTreeChanges is unioned with untrackedChanges through a Map (untracked only land in workingTreeChanges under git.untrackedChanges='mixed'; with 'separate' they would otherwise vanish). resolveInside() is the SECURITY boundary: every client-supplied path is resolved against the repo root and rejected if it escapes it or equals the root — the socket accepts any string, and unstage({path:'.'}) would otherwise run git reset HEAD over the whole index. stage=add, unstage=revert (git reset HEAD); clean/discard is never called. diff pages one file's unified diff, recomputed per page (stateless).",
       "exports": [
         "GitService"
       ],
-      "lines": 41
+      "lines": 277
+    },
+    "src/features/git/helpers/change-tree.ts": {
+      "purpose": "buildChangeForest: nests a flat list of relative change paths into a directory/file tree forest, using a Map<prefix,node> for O(1) directory lookup (RULEBOOK §11) so the source-control page lists files as a tree",
+      "lines": 37,
+      "exports": [
+        "buildChangeForest"
+      ]
+    },
+    "src/features/git/helpers/file-side.ts": {
+      "purpose": "Turns raw bytes from git or disk into a GitFileSide the phone can render: NUL-sniffs the first SNIFF_BYTES to flag binary and caps at MAX_BYTES to flag tooLarge, sending no text in either case. Exists so a binary blob or a huge file degrades to a labelled placeholder instead of megabytes of mojibake crossing the socket, and so ABSENT_SIDE gives added/untracked/deleted files a defined empty side rather than an error.",
+      "lines": 27,
+      "exports": [
+        "ABSENT_SIDE",
+        "toFileSide"
+      ]
+    },
+    "src/features/git/helpers/git-cli.ts": {
+      "purpose": "Runs the git binary (path from the git extension API) in the repo root, optionally piping stdin, resolving stdout or rejecting with stderr. Exists because vscode.git has no API to set an arbitrary index blob, so per-hunk staging shells out to git hash-object + update-index.",
+      "lines": 26,
+      "exports": [
+        "runGit"
+      ]
+    },
+    "src/features/git/helpers/index.ts": {
+      "purpose": "Barrel for the git helpers (change-tree)",
+      "lines": 4
+    },
+    "src/features/git/helpers/repo-label.ts": {
+      "purpose": "repoLabels: per repo root, the VS Code RepositoryRenderer label — name = basename(rootUri) (never mangled), and a dimmed description = the relative dirname (via the injected vscode.workspace.asRelativePath) ONLY when two repos share a basename, matching VS Code's disambiguation; unique names get an empty description",
+      "lines": 26,
+      "exports": [
+        "RepoLabel",
+        "repoLabels"
+      ]
     },
     "src/features/git/index.ts": {
       "purpose": "Barrel: re-exports ./git.service, ./git.controller",
@@ -340,13 +505,24 @@
         "GitApi",
         "GitChange",
         "GitChangeInfo",
+        "GitContentPayload",
+        "GitContentRequest",
         "GitExtension",
+        "GitFileChange",
+        "GitFileSide",
+        "GitHunkRequest",
+        "GitNodeType",
+        "GitRepoTree",
         "GitRepository",
         "GitRepositoryState",
+        "GitStageAllRequest",
+        "GitStageRequest",
         "GitStatusPayload",
+        "GitTreeNode",
+        "GitTreePayload",
         "RepositoryStatus"
       ],
-      "lines": 42
+      "lines": 125
     },
     "src/features/hub/constants/hub.constants.ts": {
       "purpose": "Marker filename, hub actions, and hub role values.",
@@ -512,6 +688,87 @@
         "ResourceSegment"
       ],
       "lines": 9
+    },
+    "src/features/search/constants/search.constants.ts": {
+      "purpose": "Search vocabulary + ripgrep flag mapping (§16): SEARCH_ACTIONS/EVENTS, RG_FLAGS (--json/--smart-case/--case-sensitive/--word-regexp/--fixed-strings/-e) mapping VS Code's Search options, RG_SEARCH_PATH='.' (an EXPLICIT path is REQUIRED — with none and a piped stdin ripgrep reads stdin and hangs forever), RG_STDIO ignores stdin for the same reason, RG_EVENTS, SEARCH_LIMITS (match caps), SEARCH_ERRORS, ripgrep binary names + the appRoot dir layout used to locate VS Code's own rg.",
+      "lines": 64,
+      "exports": [
+        "NEWLINE",
+        "PATH_SEP",
+        "PLATFORMS",
+        "RG_EVENTS",
+        "RG_FLAGS",
+        "RG_PATH_PREFIX",
+        "RG_SEARCH_PATH",
+        "RG_STDIO",
+        "RIPGREP_BINARY",
+        "RIPGREP_DIRS",
+        "SEARCH_ACTIONS",
+        "SEARCH_ERRORS",
+        "SEARCH_EVENTS",
+        "SEARCH_LIMITS",
+        "WINDOWS_SEP"
+      ]
+    },
+    "src/features/search/helpers/index.ts": {
+      "purpose": "Barrel: re-exports ./ripgrep-path, ./rg-args, ./rg-parse",
+      "lines": 3
+    },
+    "src/features/search/helpers/rg-args.ts": {
+      "purpose": "buildRgArgs: maps a SearchQuery to ripgrep argv exactly like VS Code's Search (smart-case default, --case-sensitive for match-case, --word-regexp for whole word, --fixed-strings unless regex), pattern behind -e (so a query starting with - is not a flag) and an explicit '.' path last (required, see constants).",
+      "lines": 15,
+      "exports": [
+        "buildRgArgs"
+      ]
+    },
+    "src/features/search/helpers/rg-parse.ts": {
+      "purpose": "Pure parsing of ripgrep's --json stream (the exact events VS Code parses): parseRgEvent (a garbled/partial line → undefined, a registered silent path), matchFrom turns a match event into {path, {line, text, ranges}} — line text with the trailing newline stripped, submatch BYTE offsets converted to CHARACTER offsets (multibyte-safe) so the app can slice the string to highlight, and the path made clean workspace-relative (strips rg's ./ prefix, normalises \\ to /).",
+      "lines": 46,
+      "exports": [
+        "isMatchEvent",
+        "matchFrom",
+        "parseRgEvent"
+      ]
+    },
+    "src/features/search/helpers/ripgrep-path.ts": {
+      "purpose": "resolveRipgrep: locates VS Code's OWN bundled ripgrep under vscode.env.appRoot (the same engine its Search uses) across VS Code versions — tries @vscode/ripgrep-universal/bin/<platform-arch>/rg and the older @vscode/ripgrep/bin/rg, packed or asar-unpacked, rg.exe on Windows — returning the first that exists. Pure (exists() injected) for testability.",
+      "lines": 23,
+      "exports": [
+        "resolveRipgrep",
+        "ripgrepCandidates"
+      ]
+    },
+    "src/features/search/index.ts": {
+      "purpose": "Barrel: re-exports ./search.service, ./search.controller, ./types/search.types",
+      "lines": 3
+    },
+    "src/features/search/search.controller.ts": {
+      "purpose": "SearchController: the one 'search'/'query' action. Runs the service and replies 'results' echoing message.window so the phone keys results by window. An empty query returns empty results (never an error/crash).",
+      "lines": 28,
+      "exports": [
+        "SearchController"
+      ]
+    },
+    "src/features/search/search.service.ts": {
+      "purpose": "SearchService: spawns VS Code's bundled ripgrep (resolveRipgrep + env.appRoot) in the workspace folder with buildRgArgs, streams --json, buffers COMPLETE newline-delimited lines and accumulates matches grouped by file (Map<path, matches[]>) with a total + per-file cap, resolving on the process 'close' — no timers, all event-driven. A new query KILLS the previous rg process (injectable spawnFn for tests). Empty query / no workspace / rg-not-found and a ripgrep stderr error all return a SearchResultsPayload with an error field (§14), never a throw.",
+      "lines": 112,
+      "exports": [
+        "SearchService"
+      ]
+    },
+    "src/features/search/types/search.types.ts": {
+      "purpose": "Named search wire types (§4/§15): SearchQuery (query + case/word/regex), SearchRange, SearchMatch (line, text, ranges), SearchFileResult (path + matches), SearchResultsPayload (files + total + fileCount + capped + optional error), and the internal Rg* shapes for the --json stream.",
+      "lines": 49,
+      "exports": [
+        "RgEvent",
+        "RgMatchData",
+        "RgSubMatch",
+        "SearchFileResult",
+        "SearchMatch",
+        "SearchQuery",
+        "SearchRange",
+        "SearchResultsPayload"
+      ]
     },
     "src/features/terminal/constants/terminal.constants.ts": {
       "purpose": "Terminal defaults (shell/cols/rows/TERM/snapshot size), actions, events, status values, spawn-helper constants.",

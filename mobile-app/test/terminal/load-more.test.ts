@@ -73,10 +73,12 @@ describe('terminal bootstrap — history load + xterm-native scroll', () => {
     expect(BOOTSTRAP_JS).toContain(`wheelAcc -= dir * ${TERMINAL_SCROLL.WHEEL_STEP_PX}`);
   });
 
-  it('reclaims the mobile width when the phone starts touching the terminal', () => {
-    expect(BOOTSTRAP_JS).toContain('function reclaimWidth()');
-    expect(BOOTSTRAP_JS).toContain('reclaimWidth();');
+  it('resizes the pty only when the size actually changed (guarded), and re-fits after the real size settles via ResizeObserver', () => {
+    expect(BOOTSTRAP_JS).toContain('term.cols === lastCols && term.rows === lastRows');
+    expect(BOOTSTRAP_JS).toContain('new ResizeObserver(');
+    expect(BOOTSTRAP_JS).toContain('.observe(root)');
     expect(BOOTSTRAP_JS).toContain(`'${TERMINAL_ACTIONS.RESIZE}'`);
+    expect(BOOTSTRAP_JS).not.toContain('reclaimWidth');
   });
 
   it('refocuses the terminal on tap so the keyboard opens', () => {

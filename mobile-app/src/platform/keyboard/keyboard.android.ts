@@ -1,3 +1,3 @@
 import { KeyboardAvoidBehavior } from './keyboard.types';
 
-export const keyboardAvoidBehavior: KeyboardAvoidBehavior = undefined;
+export const keyboardAvoidBehavior: KeyboardAvoidBehavior = 'height';

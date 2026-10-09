@@ -21,6 +21,7 @@ Keep line numbers current when the code moves.
 | `src/features/hub/hub.coordinator.ts` | 120 (`readMarker`) | swallowed catch | Missing/corrupt `hub.json` → `undefined` → member waits for the marker watch instead | Low — self-heals when a live hub writes the marker | none (member simply doesn't join yet) |
 | `src/features/hub/hub.coordinator.ts` | 128 (`removeMarker`) | swallowed catch | `unlink` of an already-gone marker is ignored | Low — best-effort cleanup; stale markers are pruned by pid-liveness on read | none (by design) |
 | `src/features/filesystem/filesystem.controller.ts` | 33 (`onRead`) | silent early return | Drops a `read` action with no payload | Low, but **unhandled** | none — candidate to send an error response |
+| `src/features/search/helpers/rg-parse.ts` | `parseRgEvent` catch | swallowed catch | A garbled/partial `rg --json` line → `undefined`, skipped from the results | Low — the service buffers COMPLETE newline-delimited lines, so a parse failure is a genuinely malformed rg line, not a split one; dropping one match line never breaks the search | none (the match is simply omitted; a real rg failure surfaces via `stderr` → `SearchResultsPayload.error`) |
 
 ## Removed (were wrong)
 

@@ -3,7 +3,9 @@ export const CHANNELS = {
   FILESYSTEM: 'filesystem',
   GIT: 'git',
   RESOURCE: 'resource',
-  HUB: 'hub'
+  HUB: 'hub',
+  EDITOR: 'editor',
+  SEARCH: 'search'
 } as const;
 
 export const COMMON_EVENTS = {

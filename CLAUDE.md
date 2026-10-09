@@ -100,6 +100,17 @@ Do NOT try to out-terminal Blink/Termius/VS Code. The value is the **integrated*
   stable VS Code. **Conclusion:** the extension cannot trigger or detect VS Code's own dev
   tunnel. It was removed from the extension; only Local/Cloudflare/Tailscale remain, shown as
   availability-aware manual roadmaps.
+- **VS Code's SCM view mode and group collapse state are NOT extension-visible.** Verified against
+  `vscode.d.ts` + `scmViewPane.ts`: the list/tree mode is a workbench `RawContextKey('scmViewMode')`
+  persisted in **workspace storage** (`scm.viewMode`), which *overrides* the `scm.defaultViewMode`
+  setting once the user has ever toggled it — and no config listener re-applies that setting to an
+  open view, so writing it is not a reliable way to drive the view. `SourceControlResourceGroup` has
+  **no** collapsed property or event, and none of the 8 proposed SCM APIs add one. Only a **one-way
+  write** exists (`workbench.scm.action.setListViewMode` / `setTreeViewMode`). **Conclusion:** the
+  machine's SCM view mode / collapse state cannot be read or observed, so the phone owns its own
+  view mode + collapse locally (persisted). What IS syncable is the **data**: `repo.state.onDidChange`
+  pushes a fresh tree to the phone. Do not attempt to mirror the real SCM panel, and never poll for
+  it (§5 bans timers, and it would be guessing anyway).
 - **iOS suspends the WebView in the background** — sockets drop. The pty lives server-side
   and survives; the app must reconnect + resync, and use **push notifications** for alerts,
   not a held-open socket. (Android is more permissive but treat both the same.)

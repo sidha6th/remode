@@ -2,21 +2,23 @@ import { createStore } from '../../../common/controllers';
 import { Rect } from '../types/connection.types';
 
 export interface TerminalSlotState {
-  open: boolean;
   sessionId: string | null;
   terminalId: string | null;
   rect: Rect | null;
+  visible: boolean;
   openTerminal(sessionId: string, terminalId: string): void;
-  close(): void;
   setRect(rect: Rect): void;
+  setVisible(visible: boolean): void;
+  close(): void;
 }
 
 export const useTerminalSlot = createStore<TerminalSlotState>((set) => ({
-  open: false,
   sessionId: null,
   terminalId: null,
   rect: null,
-  openTerminal: (sessionId, terminalId) => set({ open: true, sessionId, terminalId }),
-  close: () => set({ open: false, terminalId: null }),
-  setRect: (rect) => set({ rect })
+  visible: false,
+  openTerminal: (sessionId, terminalId) => set({ sessionId, terminalId, rect: null, visible: true }),
+  setRect: (rect) => set({ rect }),
+  setVisible: (visible) => set({ visible }),
+  close: () => set({ sessionId: null, terminalId: null, rect: null, visible: false })
 }));

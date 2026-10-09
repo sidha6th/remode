@@ -1,7 +1,99 @@
 export const CHANNELS = {
   TERMINAL: 'terminal',
-  RESOURCE: 'resource'
+  RESOURCE: 'resource',
+  GIT: 'git',
+  FILESYSTEM: 'filesystem',
+  EDITOR: 'editor',
+  SEARCH: 'search'
 } as const;
+
+export const SEARCH_ACTIONS = {
+  QUERY: 'query'
+} as const;
+
+export const SEARCH_EVENTS = {
+  RESULTS: 'results'
+} as const;
+
+export const EDITOR_ACTIONS = {
+  LIST: 'list',
+  OPEN: 'open',
+  CLOSE: 'close',
+  FOCUS: 'focus',
+  SAVE: 'save',
+  TOKENS: 'tokens',
+  FORMAT: 'format',
+  HOVER: 'hover',
+  COMPLETIONS: 'completions',
+  SIGNATURE: 'signature'
+} as const;
+
+export const EDITOR_EVENTS = {
+  EDITORS: 'editors',
+  OPENED: 'opened',
+  SAVED: 'saved',
+  TOKENS: 'tokens',
+  FORMATTED: 'formatted',
+  HOVER: 'hover',
+  COMPLETIONS: 'completions',
+  SIGNATURE: 'signature'
+} as const;
+
+export const FS_ACTIONS = {
+  TREE: 'tree',
+  READ: 'read',
+  WATCH: 'watch'
+} as const;
+
+export const FS_EVENTS = {
+  TREE: 'tree',
+  CONTENT: 'content',
+  CHANGED: 'changed',
+  WATCHING: 'watching'
+} as const;
+
+export const FS_CHANGE_KINDS = {
+  CREATED: 'created',
+  CHANGED: 'changed',
+  DELETED: 'deleted'
+} as const;
+
+export const FILE_NODE_TYPES = {
+  FILE: 'file',
+  DIRECTORY: 'directory'
+} as const;
+
+export const GIT_ACTIONS = {
+  STATUS: 'status',
+  TREE: 'tree',
+  CONTENT: 'content',
+  STAGE: 'stage',
+  UNSTAGE: 'unstage',
+  STAGE_ALL: 'stageAll',
+  UNSTAGE_ALL: 'unstageAll',
+  STAGE_HUNK: 'stageHunk',
+  REVERT_HUNK: 'revertHunk'
+} as const;
+
+export const GIT_EVENTS = {
+  STATUS: 'status',
+  TREE: 'tree',
+  CONTENT: 'content',
+  ERROR: 'error'
+} as const;
+
+export const GIT_NODE_TYPES = {
+  DIR: 'dir',
+  FILE: 'file'
+} as const;
+
+export const GIT_REPO_KINDS = {
+  REPOSITORY: 'repository',
+  WORKTREE: 'worktree',
+  SUBMODULE: 'submodule'
+} as const;
+
+export const PATH_SEP = '/';
 
 export const RESOURCE_SEGMENTS = {
   SESSIONS: 'sessions',
@@ -20,7 +112,21 @@ export const SOCKET_EVENTS = {
   SESSIONS: 'sessions',
   TERMINALS: 'terminals',
   CREATED: 'created',
-  EXIT: 'exit'
+  EXIT: 'exit',
+  GIT_TREE: 'gitTree',
+  GIT_CONTENT: 'gitContent',
+  GIT_ERROR: 'gitError',
+  FILES_TREE: 'filesTree',
+  FILES_CHANGED: 'filesChanged',
+  EDITORS: 'editors',
+  EDITOR_OPENED: 'editorOpened',
+  EDITOR_SAVED: 'editorSaved',
+  EDITOR_TOKENS: 'editorTokens',
+  EDITOR_FORMATTED: 'editorFormatted',
+  EDITOR_HOVER: 'editorHover',
+  EDITOR_COMPLETIONS: 'editorCompletions',
+  EDITOR_SIGNATURE: 'editorSignature',
+  SEARCH_RESULTS: 'searchResults'
 } as const;
 
 export const TERMINAL_VIEW = {

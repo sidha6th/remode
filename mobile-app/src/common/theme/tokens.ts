@@ -8,7 +8,50 @@ export const color = {
   textMuted: '#6c6c74',
   accent: '#4ec9b0',
   danger: '#e05561',
-  warning: '#d8a657'
+  warning: '#d8a657',
+  overlay: '#00000099'
+} as const;
+
+export const git = {
+  added: '#81b88b',
+  modified: '#e2c08d',
+  deleted: '#c74e39',
+  renamed: '#73c991',
+  untracked: '#73c991',
+  ignored: '#8c8c8c',
+  conflicting: '#e4676b',
+  stageModified: '#e2c08d',
+  stageDeleted: '#c74e39',
+  submodule: '#8db9e2'
+} as const;
+
+export const syntax = {
+  keyword: '#569cd6',
+  comment: '#6a9955',
+  string: '#ce9178',
+  number: '#b5cea8',
+  type: '#4ec9b0',
+  property: '#9cdcfe',
+  operator: '#d4d4d4',
+  regexp: '#d16969',
+  heading: '#569cd6',
+  link: '#ce9178',
+  function: '#dcdcaa'
+} as const;
+
+export const diff = {
+  insertedLine: '#2ea0434d',
+  removedLine: '#f8514940',
+  insertedText: '#2ea04380',
+  removedText: '#f8514980',
+  unchangedCode: '#74747429',
+  diagonalFill: '#cccccc33',
+  gutterInserted: '#2ea043',
+  gutterRemoved: '#f85149'
+} as const;
+
+export const search = {
+  match: '#ea5c0055'
 } as const;
 
 export const spacing = {

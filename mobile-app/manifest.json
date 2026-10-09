@@ -16,6 +16,53 @@
     "Resource stores are one line from createResourceStore, keyed by the event URL."
   ],
   "files": {
+    "src/common/components/BottomNavBar/BottomNavBar.styles.ts": {
+      "purpose": "Stylesheet for BottomNavBar — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "lines": 12,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/common/components/BottomNavBar/BottomNavBar.tsx": {
+      "purpose": "Presentational bottom bar: renders a BottomNavItem per generic {key,label} NavItem and reports selection up. Common (used by navigation's WindowTabBar), fully prop-driven, holds no state.",
+      "lines": 30,
+      "exports": [
+        "BottomNavBar",
+        "BottomNavBarProps",
+        "NavItem"
+      ]
+    },
+    "src/common/components/BottomNavItem/BottomNavItem.styles.ts": {
+      "purpose": "Stylesheet for BottomNavItem — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "lines": 19,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/common/components/BottomNavItem/BottomNavItem.tsx": {
+      "purpose": "One bottom-bar button: label that accents when active, press reports up. Prop-driven with defaults (§5).",
+      "lines": 19,
+      "exports": [
+        "BottomNavItem",
+        "BottomNavItemProps"
+      ]
+    },
+    "src/common/components/IconButton/IconButton.styles.ts": {
+      "purpose": "Styles for IconButton — theme tokens only; the tap target sizes off the icon size plus spacing.",
+      "lines": 10,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/common/components/IconButton/IconButton.tsx": {
+      "purpose": "Reusable memoized icon button (common because more than one feature needs it, §8): the SCM list/tree toggle and the per-file stage/unstage +/- buttons, and the files tree next. Prop-driven with theme defaults; label is the accessibility name.",
+      "lines": 35,
+      "exports": [
+        "IconButton",
+        "IconButtonProps",
+        "IconName"
+      ]
+    },
     "src/common/components/ScreenPlaceholder/ScreenPlaceholder.styles.ts": {
       "purpose": "Stylesheet for ScreenPlaceholder — theme tokens only, no hardcoded values (RULEBOOK §5)",
       "exports": [
@@ -29,7 +76,26 @@
         "ScreenPlaceholder",
         "ScreenPlaceholderProps"
       ],
-      "lines": 23
+      "lines": 25
+    },
+    "src/common/components/TreeRow/TreeRow.styles.ts": {
+      "purpose": "TreeRow styles AND its geometry, which is the whole correctness story: INDENT === the twistie width, so indentFor(depth) and guideLeft(level) share one unit and a guide line lands exactly on its ancestor's twistie CENTRE (guideLeft = indentFor(ancestor) + INDENT/2). The earlier bug was two different units (12dp indent vs 20dp twistie): guides drifted left of the chevrons and the depth-1 guide fell at x=0, clipped off the screen edge, so shallow rows looked like they had no line. INSET keeps every guide clear of that edge. Pure functions here so the geometry is unit-testable.",
+      "lines": 53,
+      "exports": [
+        "INDENT",
+        "INSET",
+        "guideLeft",
+        "indentFor",
+        "styles"
+      ]
+    },
+    "src/common/components/TreeRow/TreeRow.tsx": {
+      "purpose": "THE reusable collapsible tree row, memoized. Renders VS Code's row anatomy: one indent GUIDE LINE per ancestor, a twistie chevron (or an aligned spacer for leaves so labels line up), optional icon, label, optional dimmed description, optional trailing slot. Guides are ABSOLUTELY positioned, so they never affect layout and cannot drift out of alignment with the twistie column. Fully prop-driven and decoration-agnostic — source-control wraps it as ChangeRow/SectionHeader, and the files tree reuses it as-is.",
+      "lines": 70,
+      "exports": [
+        "TreeRow",
+        "TreeRowProps"
+      ]
     },
     "src/common/constants/connection.constants.ts": {
       "purpose": "Default server url, persisted store name, and ws/wss protocol values (never bare literals, §16).",
@@ -45,8 +111,21 @@
       "exports": [
         "BRIDGE_COMMANDS",
         "CHANNELS",
+        "EDITOR_ACTIONS",
+        "EDITOR_EVENTS",
+        "FILE_NODE_TYPES",
+        "FS_ACTIONS",
+        "FS_CHANGE_KINDS",
+        "FS_EVENTS",
+        "GIT_ACTIONS",
+        "GIT_EVENTS",
+        "GIT_NODE_TYPES",
+        "GIT_REPO_KINDS",
+        "PATH_SEP",
         "RESOURCE_QUERY",
         "RESOURCE_SEGMENTS",
+        "SEARCH_ACTIONS",
+        "SEARCH_EVENTS",
         "SERVER_FRAME",
         "SOCKET_EVENTS",
         "TERMINAL_ACTIONS",
@@ -58,7 +137,33 @@
         "TERMINAL_STATUS",
         "TERMINAL_VIEW"
       ],
-      "lines": 89
+      "lines": 195
+    },
+    "src/common/constants/tree.constants.ts": {
+      "purpose": "Shared tree vocabulary: twistie chevron icon names, MAX_GUIDES (caps how many guide lines a pathologically deep row draws), and TREE_LIST virtualization tuning for large trees.",
+      "lines": 15,
+      "exports": [
+        "TREE_ICONS",
+        "TREE_LAYOUT",
+        "TREE_LIST"
+      ]
+    },
+    "src/common/context/window.context.ts": {
+      "purpose": "WindowContext + useWindow: the selected window's {sessionId, sessionName}, provided by WindowRoute and read by every tab/nested screen so the sessionId is not threaded through three navigator levels.",
+      "lines": 17,
+      "exports": [
+        "WindowContext",
+        "WindowContextValue",
+        "useWindow"
+      ]
+    },
+    "src/common/controllers/collapse-store.factory.ts": {
+      "purpose": "createCollapseStore(name) — the reusable persisted collapse state behind any tree (RULEBOOK §7/§8). Keyed by an opaque row key, defaulting to EXPANDED (an absent key is not collapsed), so both a section and a directory can live in ONE store without colliding ('staged' vs 'staged/src'). Persisted because VS Code persists tree state too. Each feature instantiates its own store, so the files tree cannot fight the SCM tree over the same keys.",
+      "lines": 21,
+      "exports": [
+        "CollapseState",
+        "createCollapseStore"
+      ]
     },
     "src/common/controllers/connection.store.ts": {
       "purpose": "Persisted server url — the only offline-critical connection state.",
@@ -70,7 +175,7 @@
     },
     "src/common/controllers/index.ts": {
       "purpose": "Barrel: re-exports ./store.factory, ./storage, ./connection.store, ./resource-store.factory",
-      "lines": 4
+      "lines": 5
     },
     "src/common/controllers/resource-store.factory.ts": {
       "purpose": "createResourceStore<T>() — ALL resource-store logic written ONCE so the store code does not grow with the app: slices in a Map keyed by the EVENT URL (query stripped, so ?limit= shares a slice), with setFor/upsertIn/removeFrom/drop/itemsFor. upsertIn/removeFrom on an unloaded slice are no-ops — we never invent a partial list. Updating one slice leaves other slices reference-identical, so their subscribers do not re-render. EMPTY_RESOURCE is the stable empty selector value (never ?? []).",
@@ -96,9 +201,25 @@
       ],
       "lines": 24
     },
+    "src/common/helpers/compare-files.ts": {
+      "purpose": "VS Code file-name collator: Intl.Collator numeric + base sensitivity with a raw < tiebreak. Shared by the SCM tree/list sort so it matches VS Code SCMTreeSorter and the extension files sort; folders-first is layered by the caller.",
+      "lines": 9,
+      "exports": [
+        "compareFileNames"
+      ]
+    },
+    "src/common/helpers/flatten-tree.ts": {
+      "purpose": "THE tree algorithm, generic over any node type (RULEBOOK §8 — source-control uses it now, the files tree will use it unchanged). flattenTree walks a forest depth-first into a FLAT row array (flat is required: SectionList/FlatList can only virtualize a flat list, and recursive rendering would defeat that on a big repo), assigning depth, omitting the children of collapsed branches, optionally sorting siblings, and optionally COMPACTING single-child branch chains into one row ('a/b/c') the way VS Code's SCMTreeCompressionDelegate does — a compacted row is keyed by its DEEPEST node. `baseDepth` (default 0) offsets every depth for a tree rendered UNDER an existing row: the SCM section header is itself a depth-0 TreeRow, so its contents must start at depth 1, otherwise a section and its children draw at the same indent and the hierarchy reads flat. isCollapsed is INJECTED rather than read from a store, so this stays pure and testable.",
+      "lines": 81,
+      "exports": [
+        "countLeaves",
+        "flattenLeaves",
+        "flattenTree"
+      ]
+    },
     "src/common/helpers/index.ts": {
       "purpose": "Barrel: re-exports ./resource-url, ./use-state-ref, ./ws-url",
-      "lines": 3
+      "lines": 5
     },
     "src/common/helpers/resource-url.ts": {
       "purpose": "Builds and reads URL-style resource events (§13): sessionsUrl, sessionTerminalsUrl, isSessionsUrl, isTerminalsUrl, windowFromTerminalsUrl, resourceKey (strips the query to the canonical slice key). Never regex, never inline literals.",
@@ -136,31 +257,81 @@
       "lines": 7
     },
     "src/common/theme/tokens.ts": {
-      "purpose": "Design tokens — color, spacing, radius, font, layout. The ONLY source of style values.",
+      "purpose": "Design tokens — color, git, spacing, radius, font, layout, terminal. The ONLY source of style values. `git` holds VS Code's gitDecoration.* DARK defaults verbatim (added #81b88b, modified #e2c08d, deleted #c74e39, renamed/untracked #73c991, ignored #8c8c8c, conflicting #e4676b) so the SCM list matches VS Code exactly.",
       "exports": [
         "color",
+        "diff",
         "font",
+        "git",
         "layout",
         "radius",
+        "search",
         "spacing",
+        "syntax",
         "terminal"
       ],
-      "lines": 58
+      "lines": 101
     },
     "src/common/types/index.ts": {
       "purpose": "Barrel: re-exports ./protocol.types",
-      "lines": 1
+      "lines": 2
     },
     "src/common/types/protocol.types.ts": {
-      "purpose": "The wire contract shared by the server and every feature: WindowPresence, TerminalSummary, TerminalCreateStatus (derived from constants), Identified, ResourceState. Declared once here because more than one feature consumes them — a feature never imports another feature's types (§15).",
+      "purpose": "The WIRE CONTRACT shared by the server and every feature: WindowPresence, TerminalSummary, TerminalCreateStatus, the git tree shapes (GitTreeNode/GitTreePayload), and GitPathRequest/RequestPayload — the typed body of a REQUEST bridge command (stage/unstage carry a file path). Declared once here because more than one feature consumes them (§15); a feature never imports another feature's types.",
       "exports": [
+        "EditorCloseRequest",
+        "EditorCompletionItem",
+        "EditorCompletionsPayload",
+        "EditorCompletionsRequest",
+        "EditorContent",
+        "EditorFormatRequest",
+        "EditorHoverPayload",
+        "EditorHoverRequest",
+        "EditorOpenRequest",
+        "EditorSaveRequest",
+        "EditorSignaturePayload",
+        "EditorSignatureRequest",
+        "EditorSummary",
+        "EditorTokensPayload",
+        "EditorTokensRequest",
+        "FileChangePayload",
+        "FileNode",
+        "FileNodeType",
+        "FileTreePayload",
+        "FileTreeRequest",
+        "GitContentPayload",
+        "GitContentRequest",
+        "GitFileSide",
+        "GitGroupRequest",
+        "GitHunkRequest",
+        "GitNodeType",
+        "GitPathRequest",
+        "GitRepoKind",
+        "GitRepoTree",
+        "GitTreeNode",
+        "GitTreePayload",
         "Identified",
+        "RequestPayload",
         "ResourceState",
+        "SearchFileResult",
+        "SearchMatch",
+        "SearchQuery",
+        "SearchRange",
+        "SearchResultsPayload",
         "TerminalCreateStatus",
         "TerminalSummary",
         "WindowPresence"
       ],
-      "lines": 31
+      "lines": 259
+    },
+    "src/common/types/tree.types.ts": {
+      "purpose": "The contract any feature implements to render a tree: TreeSource<T> (getKey/getLabel/getChildren/isBranch) adapts an arbitrary node type to the shared tree model, FlatRow<T> is one flattened row, FlattenOptions<T> carries collapse/compaction/ordering. This is what makes the tree machinery reusable instead of git-shaped.",
+      "lines": 23,
+      "exports": [
+        "FlatRow",
+        "FlattenOptions",
+        "TreeSource"
+      ]
     },
     "src/features/_template/controllers/template.store.ts": {
       "purpose": "Copy-ready template — layout reference only, not wired into the app",
@@ -213,9 +384,10 @@
         "SOCKET",
         "SOCKET_FALLBACK_ERROR",
         "SOCKET_STATUS",
-        "SocketStatus"
+        "SocketStatus",
+        "TERMINAL_VIEW_TEXT"
       ],
-      "lines": 27
+      "lines": 33
     },
     "src/features/connection/context/connection.context.ts": {
       "purpose": "React context exposing send() — the app's only way to reach the socket.",
@@ -235,12 +407,12 @@
       "lines": 90
     },
     "src/features/connection/controllers/terminal-slot.store.ts": {
-      "purpose": "Which terminal is open and where its viewport sits. app-root, non-persistent. slot.open drives the TerminalOverlay — so closing the slot IS the \"pop back to the listing\", no route involved.",
+      "purpose": "Which terminal is attached ({sessionId,terminalId}), where its viewport sits (rect, measured once per layout), and whether it is currently shown (visible). app-root, non-persistent. The global WebView positions to rect and toggles opacity by visible — visible flips on tab focus/blur WITHOUT moving or re-fitting, so reappearing is glitch-free; close() detaches.",
       "exports": [
         "TerminalSlotState",
         "useTerminalSlot"
       ],
-      "lines": 22
+      "lines": 24
     },
     "src/features/connection/helpers/bridge.ts": {
       "purpose": "serializeCommand — the typed RN→WebView control channel.",
@@ -256,12 +428,122 @@
       ],
       "lines": 14
     },
+    "src/features/connection/helpers/editor-event.parser.ts": {
+      "purpose": "Narrows an `editor` channel frame into a typed editors/editorOpened/editorSaved SocketEvent (requires the echoed window + valid payload); part of the one validation boundary (§15).",
+      "lines": 43,
+      "exports": [
+        "editorEvent"
+      ]
+    },
+    "src/features/connection/helpers/editor-events.ts": {
+      "purpose": "editor channel request builders (list/open/close/save) + inbound handlers: onEditors -> open-editors store, onEditorOpened -> content store, onEditorSaved -> content store + clearFile (dirty/draft cleared).",
+      "lines": 211,
+      "exports": [
+        "onEditorCompletions",
+        "onEditorFormatted",
+        "onEditorHover",
+        "onEditorOpened",
+        "onEditorSaved",
+        "onEditorSignature",
+        "onEditorTokens",
+        "onEditors",
+        "refreshEditors",
+        "requestCloseEditor",
+        "requestEditorCompletions",
+        "requestEditorFocus",
+        "requestEditorHover",
+        "requestEditorSignature",
+        "requestEditorTokens",
+        "requestEditors",
+        "requestFormatEditor",
+        "requestOpenEditor",
+        "requestSaveEditor"
+      ]
+    },
+    "src/features/connection/helpers/editor.guards.ts": {
+      "purpose": "Type predicates isEditorSummary/isEditorContent for the editor parser — validates a list row and an open/save content payload before it reaches a store (§15).",
+      "lines": 83,
+      "exports": [
+        "isEditorCompletionsPayload",
+        "isEditorContent",
+        "isEditorHoverPayload",
+        "isEditorSignaturePayload",
+        "isEditorSummary",
+        "isEditorTokensPayload"
+      ]
+    },
+    "src/features/connection/helpers/files-events.ts": {
+      "purpose": "Filesystem request builders (requestFileTree, requestFileWatch) + dispatch reactions: onFilesTree stores a loaded directory; onFilesChanged is the realtime hook — on a create/delete for a path whose parent directory is currently loaded, it re-requests that directory so the listing updates live (§23); content-only changes are ignored for the listing.",
+      "lines": 40,
+      "exports": [
+        "onFilesChanged",
+        "onFilesTree",
+        "requestFileTree",
+        "requestFileWatch"
+      ]
+    },
+    "src/features/connection/helpers/fs-event.parser.ts": {
+      "purpose": "Narrows a filesystem wire frame into a typed filesTree/filesChanged SocketEvent (requires the echoed window + a valid payload; the watching/content replies and malformed frames drop). The one boundary for filesystem frames, mirroring git-event.parser (§15).",
+      "lines": 18,
+      "exports": [
+        "fsEvent"
+      ]
+    },
+    "src/features/connection/helpers/fs.guards.ts": {
+      "purpose": "Type predicates for the filesystem payloads: isFileTreePayload ({dir, entries:FileNode[]}) and isFileChangePayload ({path, kind}). Keeps untyped JSON from reaching the files store.",
+      "lines": 29,
+      "exports": [
+        "isFileChangePayload",
+        "isFileTreePayload"
+      ]
+    },
+    "src/features/connection/helpers/git-event.parser.ts": {
+      "purpose": "Narrows a git wire frame into a typed gitTree/gitContent/gitError SocketEvent. Split out of socket-event.parser to keep both under the 100-line limit; keeps the single-validation-boundary rule (§15) — a git error surfaces even without a window, while tree/content require the echoed window and a valid payload or they drop.",
+      "lines": 26,
+      "exports": [
+        "gitEvent"
+      ]
+    },
+    "src/features/connection/helpers/git-events.ts": {
+      "purpose": "The git side of the one socket dispatcher, split out so useSocketEvents stays within the 100-line rule (§6). refreshGitTrees re-requests the tree for every window already in the git store — called from the STATUS connect event (the event site, not a useEffect watcher, §3), because iOS suspends the WebView in the background and the tree would otherwise stay stale forever after a resume. onGitError routes a failure to that window's SCM banner, or to the socket-level error when the frame carries no window.",
+      "lines": 48,
+      "exports": [
+        "onGitContent",
+        "onGitError",
+        "refreshGitTrees",
+        "requestGitContent",
+        "requestGitHunk"
+      ]
+    },
+    "src/features/connection/helpers/git.guards.ts": {
+      "purpose": "Type predicates for the git payloads (isGitTreeNode/isGitTreePayload/isGitContentPayload, validating both GitFileSides). Split from socket-event.guards for §6; a half-read or malformed content frame is rejected here so it can never reach the diff store.",
+      "lines": 76,
+      "exports": [
+        "isGitContentPayload",
+        "isGitTreeNode",
+        "isGitTreePayload"
+      ]
+    },
     "src/features/connection/helpers/retry-info.ts": {
       "purpose": "Human text for the reconnect state (next attempt / gave up).",
       "exports": [
         "retryInfo"
       ],
       "lines": 20
+    },
+    "src/features/connection/helpers/search-event.parser.ts": {
+      "purpose": "searchEvent: narrows a search/results frame into a typed searchResults event (requires the echoed window + a valid payload; anything else dropped) — the one boundary for search, mirroring git/editor (§15).",
+      "lines": 12,
+      "exports": [
+        "searchEvent"
+      ]
+    },
+    "src/features/connection/helpers/search.guards.ts": {
+      "purpose": "isSearchResultsPayload + nested guards (file result, match, range) — validate a search results frame with type predicates so a malformed payload never reaches the store (§15).",
+      "lines": 38,
+      "exports": [
+        "isSearchResultsPayload"
+      ]
     },
     "src/features/connection/helpers/socket-event.guards.ts": {
       "purpose": "Type predicates (value is X) for the parser — never `as` casts. unknown is confined here and never escapes into the app.",
@@ -281,11 +563,11 @@
       "exports": [
         "parseSocketEvent"
       ],
-      "lines": 81
+      "lines": 97
     },
     "src/features/connection/index.ts": {
-      "purpose": "Barrel: re-exports ./presentation/ConnectionProvider/ConnectionProvider, ./context/connection.context",
-      "lines": 2
+      "purpose": "Barrel: re-exports ./presentation/ConnectionProvider/ConnectionProvider, ./context/connection.context, ./presentation/TerminalViewScreen/TerminalViewScreen",
+      "lines": 3
     },
     "src/features/connection/presentation/ConnectionControls/ConnectionControls.styles.ts": {
       "purpose": "Stylesheet for ConnectionControls — theme tokens only, no hardcoded values (RULEBOOK §5)",
@@ -317,15 +599,26 @@
         "styles",
         "viewportStyle"
       ],
-      "lines": 31
+      "lines": 32
     },
     "src/features/connection/presentation/ConnectionProvider/ConnectionProvider.tsx": {
-      "purpose": "App-root provider: mounts the ONE WebView socket and exposes send() via context.",
+      "purpose": "App-root provider: mounts the ONE WebView socket and exposes send() via a MEMOIZED context value (so frequent rect/visible updates don't re-render every useConnection consumer). Positions the WebView into the slot's rect and toggles its opacity by slot.visible; off-screen only until first measured.",
       "exports": [
         "ConnectionProvider",
         "ConnectionProviderProps"
       ],
       "lines": 35
+    },
+    "src/features/connection/presentation/ConnectionProvider/socket-handlers.ts": {
+      "purpose": "The terminal/status/lifecycle socket handlers (onReady/onStatus/onCreated/onExit) extracted from useSocketEvents so the dispatch hook stays under the size limit; onExit pops a dead terminal page at the event site.",
+      "lines": 58,
+      "exports": [
+        "Send",
+        "onCreated",
+        "onExit",
+        "onReady",
+        "onStatus"
+      ]
     },
     "src/features/connection/presentation/ConnectionProvider/useConnectionProvider.ts": {
       "purpose": "Wiring only: builds the WebView html, the send() callback, and delegates every inbound frame to useSocketEvents.",
@@ -335,11 +628,11 @@
       "lines": 16
     },
     "src/features/connection/presentation/ConnectionProvider/useSocketEvents.ts": {
-      "purpose": "THE SINGLE REGISTRATION POINT for every inbound socket event (§15): one exhaustive switch over SocketEvent → stores. Adding an event = a variant + a case, nowhere else. Socket handling never appears in a component.",
+      "purpose": "THE single inbound socket dispatcher: one exhaustive switch over the SocketEvent union (§15). Beyond routing to stores it does three things at the EVENT SITE rather than via useEffect watchers (§3): on connect it requests sessions AND re-requests the git tree for every window already in the git store (iOS suspends the WebView in the background, so after a resume the tree would otherwise stay stale forever); a git error is routed to that window's SCM banner, or to the socket-level error when the frame carries no window; a terminal exit drops the row, closes the slot, and pops the page when TerminalView is the focused route.",
       "exports": [
         "useSocketEvents"
       ],
-      "lines": 84
+      "lines": 77
     },
     "src/features/connection/presentation/ConnectionProvider/useTerminalViewport.ts": {
       "purpose": "Computes the terminal render size from the screen — width = full device width, height = window minus safe-area insets and the header + key-bar chrome — reactively (useWindowDimensions/useSafeAreaInsets). This is the ONE size source used for the shared WebView both on-screen and off-screen, so create() measures the real width (the old 1x1 offscreen style spawned the pty at ~2 columns → vertical text) and cols scale with the device. terminalViewportSize is the pure, tested core.",
@@ -366,33 +659,33 @@
       ],
       "lines": 45
     },
-    "src/features/connection/presentation/TerminalOverlay/TerminalOverlay.styles.ts": {
-      "purpose": "Stylesheet for TerminalOverlay — theme tokens only, no hardcoded values (RULEBOOK §5)",
+    "src/features/connection/presentation/TerminalViewScreen/TerminalViewScreen.styles.ts": {
+      "purpose": "Stylesheet for TerminalViewScreen — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "lines": 47,
       "exports": [
         "styles"
-      ],
-      "lines": 38
+      ]
     },
-    "src/features/connection/presentation/TerminalOverlay/TerminalOverlay.tsx": {
-      "purpose": "The terminal \"page\": header + measured viewport + accessory key bar. Rendered off slot.open, not a route.",
+    "src/features/connection/presentation/TerminalViewScreen/TerminalViewScreen.tsx": {
+      "purpose": "The routed terminal page: header + the WebView viewport (measured into the global slot) + the accessory key bar, inside a KeyboardAvoidingView so the terminal shrinks to the space above the keyboard and expands back. When the server says the terminal is GONE (slot terminalId cleared by an exit event) it renders an explicit 'terminal has exited' state with a Back action instead of the viewport — a terminal that exits while another tab is focused cannot be popped by navigationRef (that would pop the focused navigator), and without this the user returned to a black viewport with a live-looking key bar whose keystrokes went nowhere.",
+      "lines": 59,
       "exports": [
-        "TerminalOverlay"
-      ],
-      "lines": 32
+        "TerminalViewScreen"
+      ]
     },
-    "src/features/connection/presentation/TerminalOverlay/useTerminalOverlay.ts": {
-      "purpose": "Positions the shared WebView into the measured viewport and routes key/ctrl/fit commands; titles the open terminal from its window's slice.",
+    "src/features/connection/presentation/TerminalViewScreen/useTerminalView.ts": {
+      "purpose": "Terminal page state: title from the window's terminal list, `alive` (false once the server's exit event clears the slot, so the screen can show the exited state rather than a dead viewport), ctrl arming, key/ctrl senders, viewport measurement into the terminal slot, and teardown (DETACH + close) on unmount.",
+      "lines": 48,
       "exports": [
-        "useTerminalOverlay"
-      ],
-      "lines": 43
+        "useTerminalView"
+      ]
     },
     "src/features/connection/types/bridge.types.ts": {
-      "purpose": "The outbound BridgeCommand union, tags derived from BRIDGE_COMMANDS.",
+      "purpose": "BridgeCommand — the OUTBOUND command union the RN side posts into the WebView, tags derived from BRIDGE_COMMANDS (§16). REQUEST carries an optional typed RequestPayload (never `unknown`, §15) so actions like git stage/unstage can send a file path.",
       "exports": [
         "BridgeCommand"
       ],
-      "lines": 14
+      "lines": 21
     },
     "src/features/connection/types/connection.types.ts": {
       "purpose": "Named Rect contract for viewport measurement.",
@@ -404,8 +697,22 @@
     "src/features/connection/types/socket-event.types.ts": {
       "purpose": "The inbound SocketEvent discriminated union — one named interface per variant, tags derived from SOCKET_EVENTS, concrete fields, no unknown. A new event fails to compile until handled.",
       "exports": [
+        "EditorCompletionsEvent",
+        "EditorFormattedEvent",
+        "EditorHoverEvent",
+        "EditorOpenedEvent",
+        "EditorSavedEvent",
+        "EditorSignatureEvent",
+        "EditorTokensEvent",
+        "EditorsEvent",
         "ErrorEvent",
+        "FilesChangedEvent",
+        "FilesTreeEvent",
+        "GitContentEvent",
+        "GitErrorEvent",
+        "GitTreeEvent",
         "ReadyEvent",
+        "SearchResultsEvent",
         "SessionsEvent",
         "SocketEvent",
         "StatusEvent",
@@ -413,7 +720,522 @@
         "TerminalExitEvent",
         "TerminalsEvent"
       ],
-      "lines": 53
+      "lines": 166
+    },
+    "src/features/editor/constants/editor.constants.ts": {
+      "purpose": "Editor vocabulary: WebView command/message/intent names (interpolated into the bootstrap, §16), extension->CM language map, tab/save icons, and UI/alert text.",
+      "lines": 156,
+      "exports": [
+        "EDITOR_CMD",
+        "EDITOR_ICONS",
+        "EDITOR_INTENT",
+        "EDITOR_LANGUAGES",
+        "EDITOR_MSG",
+        "EDITOR_TAB_ICONS",
+        "EDITOR_TEXT",
+        "EDITOR_TOKEN_COLORS",
+        "EditorIntent"
+      ]
+    },
+    "src/features/editor/controllers/editor-completions.store.ts": {
+      "purpose": "Holds the latest completions result (from editor/completions) so editor-sync can post it back to the WebView, where the pending async completion source resolves by requestId.",
+      "lines": 13,
+      "exports": [
+        "EditorCompletionsState",
+        "useEditorCompletions"
+      ]
+    },
+    "src/features/editor/controllers/editor-content.store.ts": {
+      "purpose": "Server file content per open editor, Map<window/path -> EditorContent> keyed by editorKey; setContent overwrites in place. The baseline the CM editor loads.",
+      "lines": 21,
+      "exports": [
+        "EditorContentState",
+        "editorKey",
+        "useEditorContent"
+      ]
+    },
+    "src/features/editor/controllers/editor-highlights.store.ts": {
+      "purpose": "Search-match highlight ranges per open file (window/path -> {line,from,to}[]), the ranges ripgrep already found; editor-sync posts them to the WebView. clearAll on a new search. EditorHighlight type lives here.",
+      "lines": 23,
+      "exports": [
+        "EditorHighlight",
+        "EditorHighlightsState",
+        "useEditorHighlights"
+      ]
+    },
+    "src/features/editor/controllers/editor-hover.store.ts": {
+      "purpose": "Transient hover state for the editor: the current quick-info contents (string) shown in the HoverSheet, plus show/clear. null = hidden.",
+      "lines": 15,
+      "exports": [
+        "EditorHoverState",
+        "useEditorHover"
+      ]
+    },
+    "src/features/editor/controllers/editor-reveal.store.ts": {
+      "purpose": "Pending 'reveal this line' per window/path (1-based, from a Search result). editor-sync consumes it after the file loads to scroll+place the cursor, then clears it.",
+      "lines": 28,
+      "exports": [
+        "EditorReveal",
+        "EditorRevealState",
+        "useEditorReveal"
+      ]
+    },
+    "src/features/editor/controllers/editor-session.store.ts": {
+      "purpose": "Local editor UI state (§18-exempt): active tab per window, dirty flag per window/path, and per-file draft text captured on tab switch; clearFile drops dirty+draft on save/close.",
+      "lines": 36,
+      "exports": [
+        "EditorSessionState",
+        "useEditorSession"
+      ]
+    },
+    "src/features/editor/controllers/editor-signature.store.ts": {
+      "purpose": "Current signature-help payload shown in the SignatureBar (label + active parameter); show/clear. null = hidden.",
+      "lines": 16,
+      "exports": [
+        "EditorSignatureState",
+        "useEditorSignature"
+      ]
+    },
+    "src/features/editor/controllers/editor-tokens.store.ts": {
+      "purpose": "VS Code semantic tokens per open file, Map<window/path -> EditorTokensPayload> (type names + raw delta-encoded data). Fed by editor/tokens; consumed by editor-sync to paint the WebView.",
+      "lines": 17,
+      "exports": [
+        "EditorTokensState",
+        "useEditorTokens"
+      ]
+    },
+    "src/features/editor/controllers/open-editors.store.ts": {
+      "purpose": "Open-editors list per window (Map<window -> EditorSummary[]>), fed by the extension's live editors push — the source for the tab strip.",
+      "lines": 14,
+      "exports": [
+        "OpenEditorsState",
+        "useOpenEditors"
+      ]
+    },
+    "src/features/editor/helpers/confirm-unsaved.ts": {
+      "purpose": "Blocking Alert helpers (§22): confirmUnsaved (Save/Don't Save/Cancel) on closing a dirty tab, confirmLeaveUnsaved on leaving the editor with unsaved files.",
+      "lines": 27,
+      "exports": [
+        "confirmLeaveUnsaved",
+        "confirmUnsaved"
+      ]
+    },
+    "src/features/editor/helpers/editor-message.ts": {
+      "purpose": "parseEditorMessage: the one boundary for WebView->RN editor messages (ready/dirty/text), malformed/non-JSON -> null (a registered silent path).",
+      "lines": 118,
+      "exports": [
+        "EditorCompletionsMessage",
+        "EditorDirtyMessage",
+        "EditorHoverMessage",
+        "EditorMessage",
+        "EditorReadyMessage",
+        "EditorSignatureClearMessage",
+        "EditorSignatureMessage",
+        "EditorTextMessage",
+        "parseEditorMessage"
+      ]
+    },
+    "src/features/editor/helpers/editor-navigation.ts": {
+      "purpose": "returnToFilesList(): when the editor empties (last tab closed, or the machine closed the shown file), pops the Files stack back to the tree listing so the tab never shows a 'No file open' screen. Route-guarded via navigationRef.",
+      "lines": 8,
+      "exports": [
+        "returnToFilesList"
+      ]
+    },
+    "src/features/editor/helpers/editor-notice.ts": {
+      "purpose": "Maps the active path + its content to the notice shown instead of the editor: No file / Opening / Binary / Too large, or null for editable content (§14).",
+      "lines": 18,
+      "exports": [
+        "editorNotice"
+      ]
+    },
+    "src/features/editor/helpers/open-in-editor.ts": {
+      "purpose": "openInEditor(send, window, path, line?): the one place a file is opened in the editor — sends editor/open (opens it in VS Code too), sets the active tab, and optionally queues a reveal line. Shared by the Files tree tap and the Search result tap; caller does the navigation.",
+      "lines": 24,
+      "exports": [
+        "openInEditor"
+      ]
+    },
+    "src/features/editor/index.ts": {
+      "purpose": "Barrel: re-exports EditorScreen.",
+      "lines": 1
+    },
+    "src/features/editor/presentation/EditorScreen/EditorScreen.styles.ts": {
+      "purpose": "Styles for the editor screen (header/tab strip row, save button, WebView, notice overlay) from theme tokens only (§5).",
+      "lines": 43,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/editor/presentation/EditorScreen/EditorScreen.tsx": {
+      "purpose": "The code editor page: tab strip + Save button header, the one CodeMirror WebView, and a notice overlay for no-file/binary/too-large. A nested-stack screen so the bottom tab bar stays (§20).",
+      "lines": 65,
+      "exports": [
+        "EditorScreen"
+      ]
+    },
+    "src/features/editor/presentation/EditorScreen/editor-actions.ts": {
+      "purpose": "Editor orchestration reading live store state (no stale closures): selectTab (flush draft then switch), saveActive, closeTab (unsaved-guarded), and handleEditorMessage routing dirty/text(save/switch/close) intents.",
+      "lines": 164,
+      "exports": [
+        "closeTab",
+        "formatActive",
+        "handleEditorMessage",
+        "saveActive",
+        "selectTab"
+      ]
+    },
+    "src/features/editor/presentation/EditorScreen/editor-sync.ts": {
+      "purpose": "The §3-sanctioned store->imperative bridge: subscribes to content+session stores and posts a `load` to the WebView when the active tab changes or its content updates (open/save), using the draft on a switch. No useEffect chaining.",
+      "lines": 108,
+      "exports": [
+        "subscribeEditorLoads"
+      ]
+    },
+    "src/features/editor/presentation/EditorScreen/useEditor.ts": {
+      "purpose": "Editor hook: reads open editors/active/content, builds the WebView html once, one mount effect (request editors + load-sync subscription + unsaved-leave nav guard), derives per-tab dirty, and exposes select/close/save/message handlers.",
+      "lines": 94,
+      "exports": [
+        "useEditor"
+      ]
+    },
+    "src/features/editor/presentation/sub_components/EditorTab/EditorTab.styles.ts": {
+      "purpose": "Styles for one editor tab (pill, active background, name, close/dirty affordance) from theme tokens.",
+      "lines": 26,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/editor/presentation/sub_components/EditorTab/EditorTab.tsx": {
+      "purpose": "One editor tab: name + a trailing button that is a dirty dot when unsaved else a close X (both close on press); tap the body to select. Memoized on its render fields.",
+      "lines": 48,
+      "exports": [
+        "EditorTab",
+        "EditorTabProps"
+      ]
+    },
+    "src/features/editor/presentation/sub_components/EditorTabStrip/EditorTabStrip.styles.ts": {
+      "purpose": "Styles for the horizontal open-editors tab strip.",
+      "lines": 20,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/editor/presentation/sub_components/EditorTabStrip/EditorTabStrip.tsx": {
+      "purpose": "Horizontal-scroll strip of EditorTab over the open-editors list; select/close bubble to the hook.",
+      "lines": 35,
+      "exports": [
+        "EditorTabStrip",
+        "EditorTabStripProps"
+      ]
+    },
+    "src/features/editor/presentation/sub_components/HoverSheet/HoverSheet.styles.ts": {
+      "purpose": "Styles for the hover bottom-sheet modal (backdrop, sheet, header, monospace body) from theme tokens.",
+      "lines": 42,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/editor/presentation/sub_components/HoverSheet/HoverSheet.tsx": {
+      "purpose": "Bottom-sheet Modal showing VS Code hover markdown for a long-pressed token; tap outside or close to dismiss. Falls back to 'No information available' when the provider returns nothing.",
+      "lines": 33,
+      "exports": [
+        "HoverSheet",
+        "HoverSheetProps"
+      ]
+    },
+    "src/features/editor/presentation/sub_components/SignatureBar/SignatureBar.styles.ts": {
+      "purpose": "Styles for the bottom signature-help bar from theme tokens.",
+      "lines": 26,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/editor/presentation/sub_components/SignatureBar/SignatureBar.tsx": {
+      "purpose": "Bottom bar showing the active call signature + highlighted parameter while typing inside a call; renders nothing when no signature.",
+      "lines": 26,
+      "exports": [
+        "SignatureBar",
+        "SignatureBarProps"
+      ]
+    },
+    "src/features/editor/webview/editor-bootstrap.ts": {
+      "purpose": "Injected JS for the editor WebView: builds an editable CodeMirror EditorView (keymap/history/highlight/theme, horizontal scroll), reports clean->dirty once, replies buffer text on requestText, swaps files on load. Protocol names interpolated from constants (§16).",
+      "lines": 107,
+      "exports": [
+        "EDITOR_BOOTSTRAP_JS"
+      ]
+    },
+    "src/features/editor/webview/editor-highlights-deco.ts": {
+      "purpose": "Injected JS: a CodeMirror StateField of find-match background decorations, applied from the HIGHLIGHTS command and remapped through edits — highlights every search match in the file (VS Code's search-hit look). Split out to keep editor-bootstrap lean.",
+      "lines": 33,
+      "exports": [
+        "EDITOR_HIGHLIGHTS_JS"
+      ]
+    },
+    "src/features/editor/webview/editor-html.ts": {
+      "purpose": "Assembles the self-contained editor WebView document (strict CSP, inlined vendor + config + bootstrap), baking the initial file. One offline document, no socket (§21).",
+      "lines": 39,
+      "exports": [
+        "buildEditorHtml"
+      ]
+    },
+    "src/features/editor/webview/editor-intellisense.ts": {
+      "purpose": "Injected JS: CodeMirror async completion source (posts a correlated request, resolves on the completionsResult command) + signature probe (requests signature on '(' / ',', clears on ')'). Request/response at interaction cadence, no second socket (§21 amendment).",
+      "lines": 58,
+      "exports": [
+        "EDITOR_INTELLISENSE_JS"
+      ]
+    },
+    "src/features/editor/webview/editor-theme.ts": {
+      "purpose": "CodeMirror dark EditorView theme + syntax HighlightStyle rules derived from theme.syntax tokens (§5); the editor is themed only from tokens.",
+      "lines": 38,
+      "exports": [
+        "EDITOR_HIGHLIGHT",
+        "EDITOR_THEME",
+        "EditorHighlightRule"
+      ]
+    },
+    "src/features/editor/webview/editor-tokens-deco.ts": {
+      "purpose": "Injected JS: a CodeMirror StateField of mark decorations that decodes VS Code's delta-encoded semantic tokens and colours each range inline (over the base TextMate highlight); cleared on docChanged so stale positions never show while editing. Split out to keep editor-bootstrap <=100 lines.",
+      "lines": 35,
+      "exports": [
+        "EDITOR_TOKENS_JS"
+      ]
+    },
+    "src/features/files/constants/files.constants.ts": {
+      "purpose": "Files feature vocabulary as as-const (§16): folder/file MaterialCommunityIcons names + screen text (title, empty, no-folder).",
+      "lines": 10,
+      "exports": [
+        "FILES_TEXT",
+        "FILE_ICONS"
+      ]
+    },
+    "src/features/files/controllers/files-expand.store.ts": {
+      "purpose": "Which directories are expanded in the file explorer, keyed by window/path. Default COLLAPSED (absent = collapsed), the inverse of the SCM collapse store — a lazy tree opens folders on demand. Local UI state, §18-exempt.",
+      "lines": 13,
+      "exports": [
+        "FilesExpandState",
+        "useFilesExpand"
+      ]
+    },
+    "src/features/files/controllers/files.store.ts": {
+      "purpose": "Holds the lazily-loaded directory listings for the file explorer: a Map keyed by window/dir → its FileNode[] children. setDir replaces one directory when its tree reply (or a realtime refresh) arrives; the tree is rebuilt from these on render.",
+      "lines": 19,
+      "exports": [
+        "FilesState",
+        "dirKey",
+        "useFilesStore"
+      ]
+    },
+    "src/features/files/helpers/files-rows.ts": {
+      "purpose": "The files adapter over the shared flatten-tree: maps the loaded-directory Map into a TreeSource<FileNode> (getChildren = the loaded children for a directory, undefined until loaded so an expanded-but-unloaded folder shows nothing) and flattens the tree rooted at the workspace dir. Directories are branches; received (VS Code) order is preserved — no re-sort.",
+      "lines": 27,
+      "exports": [
+        "FileFlatRow",
+        "toFileRows"
+      ]
+    },
+    "src/features/files/helpers/path.ts": {
+      "purpose": "parentDir/baseName over a native fs path (posix or windows separator) — parentDir routes a realtime change event to the loaded directory it belongs to.",
+      "lines": 9,
+      "exports": [
+        "baseName",
+        "parentDir"
+      ]
+    },
+    "src/features/files/index.ts": {
+      "purpose": "Files feature barrel (FilesScreen).",
+      "lines": 1
+    },
+    "src/features/files/presentation/FilesScreen/FilesScreen.styles.ts": {
+      "purpose": "FilesScreen styles (header/title/list/empty), theme tokens only.",
+      "lines": 28,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/files/presentation/FilesScreen/FilesScreen.tsx": {
+      "purpose": "The Files tab (third window tab): a FlatList of the flattened lazy file tree rooted at the window workspacePath, FileRow per row, maintainVisibleContentPosition so a realtime create/delete does not jump the scroll; shows a no-folder message when the window has no workspace.",
+      "lines": 40,
+      "exports": [
+        "FilesScreen"
+      ]
+    },
+    "src/features/files/presentation/FilesScreen/useFiles.ts": {
+      "purpose": "Files screen controller: on mount requests the root directory tree + starts the filesystem watch; builds the flat rows from the files store with default-collapsed folders; on toggling a folder, expands it and lazily requests its children the first time. Realtime refreshes arrive via the socket dispatch (files-events), not here.",
+      "lines": 57,
+      "exports": [
+        "useFiles"
+      ]
+    },
+    "src/features/files/presentation/sub_components/FileRow/FileRow.styles.ts": {
+      "purpose": "FileRow icon spacing, theme tokens only.",
+      "lines": 8,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/files/presentation/sub_components/FileRow/FileRow.tsx": {
+      "purpose": "One file-tree row: wraps the shared TreeRow with a folder/file icon; a directory is expandable (chevron) and toggles/loads on press, a file is a leaf. Memoized with a stable-primitive comparator so a store change re-renders only the rows that changed.",
+      "lines": 52,
+      "exports": [
+        "FileRow",
+        "FileRowProps"
+      ]
+    },
+    "src/features/search/constants/search.constants.ts": {
+      "purpose": "Search store names, the three option toggles (case/word/regex) with their compact glyphs (Aa / ab / .*) + accessibility labels, result-summary text, and chevron/clear icons. No bare literals (§16).",
+      "lines": 47,
+      "exports": [
+        "SEARCH_COLLAPSE_STORE",
+        "SEARCH_ICONS",
+        "SEARCH_STORE",
+        "SEARCH_TEXT",
+        "SEARCH_TOGGLES",
+        "SEARCH_TOGGLE_GLYPHS",
+        "SEARCH_TOGGLE_LABELS",
+        "SearchToggle"
+      ]
+    },
+    "src/features/search/controllers/search-collapse.store.ts": {
+      "purpose": "Persisted collapse state for the per-file result groups (shared createCollapseStore) — default expanded, like VS Code's Search results.",
+      "lines": 4,
+      "exports": [
+        "useSearchCollapse"
+      ]
+    },
+    "src/features/search/controllers/search.store.ts": {
+      "purpose": "Per-window search state: results (Map<window, SearchResultsPayload>) + a searching flag (Map<window, boolean>); setResults also clears searching, so the screen shows a spinner from request until the results push arrives (§18 — server is the source of truth).",
+      "lines": 23,
+      "exports": [
+        "SearchState",
+        "useSearchStore"
+      ]
+    },
+    "src/features/search/helpers/absolute-path.ts": {
+      "purpose": "absoluteWorkspacePath(root, relative): resolves a ripgrep-relative search result path to absolute against the window's workspacePath (editor/open needs an absolute path); no-ops when there is no root. Pure/testable.",
+      "lines": 9,
+      "exports": [
+        "absoluteWorkspacePath"
+      ]
+    },
+    "src/features/search/helpers/file-highlights.ts": {
+      "purpose": "fileHighlights: flattens a SearchFileResult's ripgrep matches (line + char ranges) into editor highlight ranges — reuses VS Code's search results, no re-searching on the phone. Pure/testable.",
+      "lines": 15,
+      "exports": [
+        "fileHighlights"
+      ]
+    },
+    "src/features/search/helpers/highlight-line.ts": {
+      "purpose": "highlightLine: turns a match line + its char ranges into plain/matched segments for rendering — trims leading indentation (like VS Code) and shifts the ranges onto the trimmed line, so the phone paints the matched substrings without any range math in the component.",
+      "lines": 31,
+      "exports": [
+        "HighlightSegment",
+        "highlightLine"
+      ]
+    },
+    "src/features/search/helpers/search-events.ts": {
+      "purpose": "requestSearch (sets searching=true then sends search/query) + onSearchResults (stores the results, dispatched from the one socket hook). The request/response bridge for the search feature over the single socket (§19).",
+      "lines": 16,
+      "exports": [
+        "onSearchResults",
+        "requestSearch"
+      ]
+    },
+    "src/features/search/helpers/search-sections.ts": {
+      "purpose": "buildSearchSections: maps a SearchResultsPayload into the SectionList's sections (one per file, keyed window/path, with a per-file count and collapse-aware data), so results render grouped by file exactly like VS Code's Search view.",
+      "lines": 29,
+      "exports": [
+        "SearchSection",
+        "buildSearchSections",
+        "sectionKey"
+      ]
+    },
+    "src/features/search/index.ts": {
+      "purpose": "Barrel: re-exports the SearchScreen (the Search tab).",
+      "lines": 1
+    },
+    "src/features/search/presentation/SearchScreen/SearchScreen.styles.ts": {
+      "purpose": "Styles for the Search tab (header, notices, error, summary) — theme tokens only (§5).",
+      "lines": 30,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/search/presentation/SearchScreen/SearchScreen.tsx": {
+      "purpose": "The Search tab: a SearchBar + option toggles, then results grouped by file (SearchFileRow header + SearchMatchRow rows) in a SectionList, with searching/prompt/empty/error/capped notices. Search runs on submit (timer-free — no debounce, §4). Tap-to-open a result is a follow-up (pending the editor feature).",
+      "lines": 59,
+      "exports": [
+        "SearchScreen"
+      ]
+    },
+    "src/features/search/presentation/SearchScreen/useSearch.ts": {
+      "purpose": "The Search tab's view model: local query + toggle state (useState — UI state, not server state), submit (ignores an empty query) → requestSearch, and the collapse-aware sections selected from the store. No useEffect (§3) — search fires on the submit event, never on a state watch.",
+      "lines": 87,
+      "exports": [
+        "useSearch"
+      ]
+    },
+    "src/features/search/presentation/sub_components/SearchBar/SearchBar.styles.ts": {
+      "purpose": "Styles for the search input row + clear button — theme tokens only.",
+      "lines": 19,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/search/presentation/sub_components/SearchBar/SearchBar.tsx": {
+      "purpose": "SearchBar: the query TextInput (returnKeyType search → onSubmit, no autocapitalize/correct) with a clear button; fully prop-driven.",
+      "lines": 39,
+      "exports": [
+        "SearchBar",
+        "SearchBarProps"
+      ]
+    },
+    "src/features/search/presentation/sub_components/SearchFileRow/SearchFileRow.styles.ts": {
+      "purpose": "Styles for the collapsible file-result header + its match-count badge — theme tokens only.",
+      "lines": 24,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/search/presentation/sub_components/SearchFileRow/SearchFileRow.tsx": {
+      "purpose": "SearchFileRow: a collapsible per-file result header (the shared TreeRow — filename label, dimmed dir description, match-count trailing badge); toggles its collapse key.",
+      "lines": 48,
+      "exports": [
+        "SearchFileRow",
+        "SearchFileRowProps"
+      ]
+    },
+    "src/features/search/presentation/sub_components/SearchMatchRow/SearchMatchRow.styles.ts": {
+      "purpose": "Styles for a single match row: right-aligned line number + monospace line with the matched substrings highlighted (theme.search.match = VS Code's find-match colour). Theme tokens only.",
+      "lines": 31,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/search/presentation/sub_components/SearchMatchRow/SearchMatchRow.tsx": {
+      "purpose": "SearchMatchRow: one result line — the line number + the trimmed line with its matched ranges highlighted (via highlightLine), memoized.",
+      "lines": 32,
+      "exports": [
+        "SearchMatchRow",
+        "SearchMatchRowProps"
+      ]
+    },
+    "src/features/search/presentation/sub_components/SearchToggles/SearchToggles.styles.ts": {
+      "purpose": "Styles for the three option toggle buttons (active = accent) — theme tokens only.",
+      "lines": 30,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/search/presentation/sub_components/SearchToggles/SearchToggles.tsx": {
+      "purpose": "SearchToggles: the match-case / whole-word / regex toggle buttons (VS Code's Aa / ab / .* Search options), prop-driven with accessibility labels.",
+      "lines": 35,
+      "exports": [
+        "SearchToggles",
+        "SearchTogglesProps"
+      ]
     },
     "src/features/sessions/controllers/sessions.store.ts": {
       "purpose": "The live windows list — one line from createResourceStore, keyed by the `sessions` event url.",
@@ -430,29 +1252,8 @@
       "lines": 4
     },
     "src/features/sessions/index.ts": {
-      "purpose": "Barrel: re-exports ./presentation/SessionsScreen/SessionsScreen, ./presentation/SessionTerminalsScreen/SessionTerminalsScreen",
+      "purpose": "Barrel: re-exports ./presentation/SessionsScreen/SessionsScreen, ./presentation/TerminalListScreen/TerminalListScreen",
       "lines": 2
-    },
-    "src/features/sessions/presentation/SessionTerminalsScreen/SessionTerminalsScreen.styles.ts": {
-      "purpose": "Stylesheet for SessionTerminalsScreen — theme tokens only, no hardcoded values (RULEBOOK §5)",
-      "exports": [
-        "styles"
-      ],
-      "lines": 36
-    },
-    "src/features/sessions/presentation/SessionTerminalsScreen/SessionTerminalsScreen.tsx": {
-      "purpose": "A window's terminals list with + New.",
-      "exports": [
-        "SessionTerminalsScreen"
-      ],
-      "lines": 35
-    },
-    "src/features/sessions/presentation/SessionTerminalsScreen/useSessionTerminals.ts": {
-      "purpose": "Requests the window's terminals on mount (the one allowed useEffect), reads that window's slice, opens a terminal, and creates one in THIS window (window-targeted).",
-      "exports": [
-        "useSessionTerminals"
-      ],
-      "lines": 27
     },
     "src/features/sessions/presentation/SessionsScreen/SessionsScreen.styles.ts": {
       "purpose": "Stylesheet for SessionsScreen — theme tokens only, no hardcoded values (RULEBOOK §5)",
@@ -466,7 +1267,7 @@
       "exports": [
         "SessionsScreen"
       ],
-      "lines": 44
+      "lines": 45
     },
     "src/features/sessions/presentation/SessionsScreen/useSessionsScreen.ts": {
       "purpose": "Reads the sessions slice + connection status.",
@@ -474,6 +1275,27 @@
         "useSessionsScreen"
       ],
       "lines": 12
+    },
+    "src/features/sessions/presentation/TerminalListScreen/TerminalListScreen.styles.ts": {
+      "purpose": "Stylesheet for TerminalListScreen — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "lines": 36,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/sessions/presentation/TerminalListScreen/TerminalListScreen.tsx": {
+      "purpose": "The Terminal tab's LIST screen (nested-stack root): window-name header + '+ New' + the window's terminals; tapping a row sends SWITCH+opens the slot then navigates to the TerminalView screen (§10 inline sequencing). Reads the window from WindowContext.",
+      "lines": 43,
+      "exports": [
+        "TerminalListScreen"
+      ]
+    },
+    "src/features/sessions/presentation/TerminalListScreen/useSessionTerminals.ts": {
+      "purpose": "Reads a window's terminals slice, requests it on mount, and exposes open/onNew (SWITCH+slot / CREATE) — no optimistic insert (§18).",
+      "lines": 27,
+      "exports": [
+        "useSessionTerminals"
+      ]
     },
     "src/features/sessions/presentation/sub_components/SessionCard/SessionCard.styles.ts": {
       "purpose": "Stylesheet for SessionCard — theme tokens only, no hardcoded values (RULEBOOK §5)",
@@ -504,6 +1326,360 @@
         "TerminalCardProps"
       ],
       "lines": 25
+    },
+    "src/features/source-control/constants/diff.constants.ts": {
+      "purpose": "The diff page vocabulary as as-const objects (§16): inline/stacked view modes + their icons, the WebView MODE command name (interpolated into the injected JS so it cannot drift), collapse margins, extension→language map, notice/label text, and the persisted-store name.",
+      "lines": 84,
+      "exports": [
+        "DIFF_COLLAPSE",
+        "DIFF_COMMANDS",
+        "DIFF_GUTTER_MIN_DIGITS",
+        "DIFF_GUTTER_PAD",
+        "DIFF_HUNK",
+        "DIFF_HUNK_GLYPH",
+        "DIFF_HUNK_MSG",
+        "DIFF_LANGUAGES",
+        "DIFF_NEWLINE",
+        "DIFF_OVERVIEW",
+        "DIFF_REVERT_CONFIRM",
+        "DIFF_ROOT_SINGLE",
+        "DIFF_TEXT",
+        "DIFF_VIEW_MODES",
+        "DIFF_VIEW_MODE_ICONS",
+        "DIFF_VIEW_STORE",
+        "DiffHunkKind",
+        "DiffViewMode"
+      ]
+    },
+    "src/features/source-control/constants/git-changes.constants.ts": {
+      "purpose": "The source-control feature's own vocabulary with types derived from it (§16): section ids (merge/staged/working), view modes, the two store names/versions, icon names, SECTION_CHILD_DEPTH, and screen text. VS Code's status decoration tables live next door in git-decoration.constants.",
+      "lines": 80,
+      "exports": [
+        "GIT_ACTION_ICONS",
+        "GIT_CHANGES_TEXT",
+        "GIT_ERROR_ICON",
+        "GIT_GROUP_SPECS",
+        "GIT_REPO_ICONS",
+        "GIT_SECTIONS",
+        "GIT_TREE_LAYOUT",
+        "GIT_VIEW_MODES",
+        "GIT_VIEW_MODE_ICONS",
+        "GIT_VIEW_STORE",
+        "GitSectionId",
+        "GitViewMode",
+        "SCM_COLLAPSE_STORE",
+        "SCM_SECTION_KINDS",
+        "SELECTED_FILE_STORE",
+        "ScmSectionKind"
+      ]
+    },
+    "src/features/source-control/constants/git-decoration.constants.ts": {
+      "purpose": "VS Code's SCM decoration tables, copied verbatim from extensions/git Resource and split from the feature constants to stay within the 100-line rule (§6): the full Status enum (0..18), GIT_STATUS_LETTERS (getStatusLetter — M A D R C T U I, '!' for all 7 conflict states), GIT_STATUS_TONES (getStatusColor — INDEX_MODIFIED/INDEX_DELETED map to the distinct stageModified/stageDeleted tones), and GIT_STRIKETHROUGH (a Set of exactly the deleted states, §11). GIT_DECORATION_FALLBACK deliberately DIVERGES from VS Code (which throws on an unknown status) so a bad server value cannot crash the list.",
+      "lines": 81,
+      "exports": [
+        "GIT_DECORATION_FALLBACK",
+        "GIT_STATUS",
+        "GIT_STATUS_LETTERS",
+        "GIT_STATUS_TONES",
+        "GIT_STRIKETHROUGH"
+      ]
+    },
+    "src/features/source-control/controllers/diff-view.store.ts": {
+      "purpose": "Persisted inline↔stacked toggle for the diff page, defaulting to inline (VS Code renders inline below 900px and a phone is ~390px). Local UI state, §18-exempt, persisted like the SCM view mode.",
+      "lines": 23,
+      "exports": [
+        "DiffViewState",
+        "useDiffViewStore"
+      ]
+    },
+    "src/features/source-control/controllers/git-content.store.ts": {
+      "purpose": "Holds fetched diff file-pairs in a Map keyed by window/staged/path (one window has many open diffs; a staged and unstaged diff of the same file must not collide). A fresh server push overwrites in place; never invents content.",
+      "lines": 29,
+      "exports": [
+        "GitContentState",
+        "contentKey",
+        "useGitContentStore"
+      ]
+    },
+    "src/features/source-control/controllers/git-tree.store.ts": {
+      "purpose": "Zustand store holding, PER WINDOW, the latest GitTreePayload and the latest git error (keyed by the window echoed on the frame). A fresh tree clears that window's error, so a successful retry cannot leave a stale banner. Live server state, not persisted — re-fetched on screen focus AND on socket reconnect (the reconnect refetch is driven from useSocketEvents' status event, i.e. the event site, not a useEffect watching state, §3).",
+      "lines": 32,
+      "exports": [
+        "GitTreeState",
+        "useGitTreeStore"
+      ]
+    },
+    "src/features/source-control/controllers/git-view.store.ts": {
+      "purpose": "Persisted, MOBILE-LOCAL view mode (list/tree) for the SCM list. Local by necessity, not preference: VS Code's own SCM view mode lives in workbench WORKSPACE storage behind a RawContextKey and cannot be read or observed from an extension (see MODULE_MAP / umbrella §4). Persisted because VS Code persists its mode too. Local UI state is explicitly exempt from §18's no-optimistic-UI rule, so the toggle applies immediately. Collapse state lives in scm-collapse.store (the shared factory).",
+      "lines": 23,
+      "exports": [
+        "GitViewState",
+        "useGitViewStore"
+      ]
+    },
+    "src/features/source-control/controllers/scm-collapse.store.ts": {
+      "purpose": "The source-control instance of the shared collapse store — holds the collapsed state of BOTH the Staged/Changes sections and every tree-mode directory, keyed by row key.",
+      "lines": 4,
+      "exports": [
+        "useScmCollapse"
+      ]
+    },
+    "src/features/source-control/controllers/selected-file.store.ts": {
+      "purpose": "Persisted local-only marker of the last file the user opened in the diff, keyed by window (Record<window,path>). Drives the highlighted row in the SCM listing (the you-were-here indicator) and survives navigation + app restart. Local UI state, §18-exempt.",
+      "lines": 24,
+      "exports": [
+        "SelectedFile",
+        "SelectedFileState",
+        "useSelectedFile"
+      ]
+    },
+    "src/features/source-control/helpers/apply-hunk.ts": {
+      "purpose": "Routes a parsed hunk tap to the server: stage sends git/stageHunk immediately (reversible); revert shows a BLOCKING destructive Alert confirmation first (§22 — discards uncommitted edits) and only sends git/revertHunk on confirm. Splices the new content via spliceHunk from the current content sides.",
+      "lines": 32,
+      "exports": [
+        "applyHunk"
+      ]
+    },
+    "src/features/source-control/helpers/diff-notice.ts": {
+      "purpose": "Two testable decisions that keep DiffViewScreen prop-driven. noticeFor maps a GitContentPayload (or undefined) to the loading/binary/too-large/identical notice, or null to render the editor (never an empty editor for a non-text side, §14). isOneSided is true when exactly ONE side is empty — a newly ADDED/untracked file (no original) or a DELETED file (no modified) — mirroring VS Code's getLeftResource returning no left side; the screen then hides the diff mode toggle and the WebView shows the present side as a plain single pane instead of a pointless split.",
+      "lines": 24,
+      "exports": [
+        "isOneSided",
+        "noticeFor"
+      ]
+    },
+    "src/features/source-control/helpers/diff-sync.ts": {
+      "purpose": "Keeps the open diff live: a mount-scoped store subscription that (1) re-requests git/content whenever the window's tree changes — so a machine-side edit/stage pushes a fresh tree and the diff refetches and reflects it in realtime (§23) — and (2) pushes each fresh content to the WebView as an UPDATE. focusPos = the one-shot actedPos (cleared after use), so an app-initiated hunk scrolls to the next change while a machine-side update preserves scroll. Dedupes by original+modified text so an unrelated tree push does not re-render.",
+      "lines": 75,
+      "exports": [
+        "DiffSyncParams",
+        "subscribeDiffUpdates"
+      ]
+    },
+    "src/features/source-control/helpers/git-commands.ts": {
+      "purpose": "Builders for the git request frames (tree, stage, unstage, stageAll, unstageAll). Extracted so useGitChanges stays ≤100 lines (§6) and the frame shapes live in one place.",
+      "lines": 35,
+      "exports": [
+        "requestStage",
+        "requestStageAll",
+        "requestTree"
+      ]
+    },
+    "src/features/source-control/helpers/git-rows.ts": {
+      "purpose": "The git ADAPTER onto the shared tree model — all real tree logic lives in common/helpers/flatten-tree. gitTreeSource keys every row `window/section/path`: the WINDOW scope stops two VS Code windows sharing collapse state, and the section scope stops the same path colliding between staged and working. toRows picks VS Code's mode: list = leaves sorted by path, tree = compacted, name-ordered, collapse-aware — both at SECTION_CHILD_DEPTH, because rows render under the section header (itself a depth-0 TreeRow). countFiles/directoryOf serve the badge and the list-mode dimmed path.",
+      "lines": 74,
+      "exports": [
+        "GitFlatRow",
+        "countFiles",
+        "directoryOf",
+        "gitTreeSource",
+        "repoKey",
+        "sectionKey",
+        "toRows"
+      ]
+    },
+    "src/features/source-control/helpers/git-status.ts": {
+      "purpose": "statusDecoration: numeric git Status -> {letter, tone, strikeThrough}, exactly as VS Code decorates an SCM resource; returns the fallback instead of throwing when the status is absent or unknown. Results are CACHED in a Map so the same status always yields the SAME object — that referential stability is what lets ChangeRow's useMemo hand TreeRow stable props, so memo(TreeRow) actually hits. Without it every toggle re-rendered every visible row.",
+      "lines": 22,
+      "exports": [
+        "statusDecoration"
+      ]
+    },
+    "src/features/source-control/helpers/hunk-content.ts": {
+      "purpose": "Pure hunk logic for the diff page: parseHunkMessage narrows a WebView→RN postMessage into a typed {type,ranges} or null (the boundary — bad JSON/type/range is dropped), and spliceHunk computes the new full file content for ONE chunk (stage = index text with the chunk region swapped to working; revert = working text with the region swapped back to index) from the loaded content sides + char ranges, so no git patch is ever parsed.",
+      "lines": 51,
+      "exports": [
+        "HunkMessage",
+        "HunkRange",
+        "parseHunkMessage",
+        "spliceHunk"
+      ]
+    },
+    "src/features/source-control/helpers/scm-sections.ts": {
+      "purpose": "toScmSections: turns the multi-repo GitTreePayload into the SectionList's sections — one repo header per repo (only when >1 repo, so a single repo stays flat like VS Code) followed by its Merge/Staged/Changes groups; applies hideWhenEmpty, collapse (repo hidden hides its groups), and builds each group's rows keyed by window/root/section. SCM_SECTION_KINDS discriminates repo vs group headers for renderSectionHeader.",
+      "lines": 92,
+      "exports": [
+        "toScmSections"
+      ]
+    },
+    "src/features/source-control/index.ts": {
+      "purpose": "Barrel: re-exports ./presentation/SourceControlScreen/SourceControlScreen",
+      "lines": 2
+    },
+    "src/features/source-control/presentation/DiffViewScreen/DiffViewScreen.styles.ts": {
+      "purpose": "Stylesheet for the diff page (header, filename/path, staged badge, viewport, notice), styled only from theme tokens (§5).",
+      "lines": 53,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/source-control/presentation/DiffViewScreen/DiffViewScreen.tsx": {
+      "purpose": "The file-diff detail page inside the SCM tab nested stack (so the bottom bar stays, §20): header with filename + dir + staged/Changes badge + inline/stacked toggle, a GitErrorBanner, and the presentational CodeMirror WebView — or a plain notice for binary/too-large/identical/loading. Reads {path,staged} route params.",
+      "lines": 57,
+      "exports": [
+        "DiffViewScreen"
+      ]
+    },
+    "src/features/source-control/presentation/DiffViewScreen/useDiffView.ts": {
+      "purpose": "Diff page controller: builds the WebView HTML ONCE (htmlRef, frozen after first content) so the WebView never reloads; a mount-effect store subscription pushes each fresh content to the WebView as an UPDATE postMessage (which re-renders in place and scrolls to the next change, focusPos = the acted hunk position). Also requests initial content, drives the inline/stacked toggle, and on a hunk tap records the acted position + calls applyHunk.",
+      "lines": 60,
+      "exports": [
+        "useDiffView"
+      ]
+    },
+    "src/features/source-control/presentation/SourceControlScreen/SourceControlScreen.styles.ts": {
+      "purpose": "Styles for the Source Control tab (header, list container, empty state) — theme tokens only.",
+      "lines": 34,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/source-control/presentation/SourceControlScreen/SourceControlScreen.tsx": {
+      "purpose": "The Source Control tab, a replica of VS Code's SCM view: header with branch + the list/tree ViewModeButton, then collapsible count-badged sections of ChangeRow over a virtualized SectionList. Group visibility mirrors VS Code's hideWhenEmpty flags (verified in repository.ts): **Changes is ALWAYS shown even at zero** — its group never sets hideWhenEmpty — while Staged Changes hides when empty (VS Code gates that on git.alwaysShowStagedChangesResourceGroup, which we do not read yet). So the empty 'CHANGES 0' header IS the clean-repo state; there is no separate 'no changes' message. When git is unavailable there are no groups at all and the unavailable message shows instead. A collapsed section keeps its header and renders no rows. Known gap (§14): a git-channel error frame is dropped by the parser, so the screen blanks with no reason shown.",
+      "lines": 91,
+      "exports": [
+        "SourceControlScreen"
+      ]
+    },
+    "src/features/source-control/presentation/SourceControlScreen/useGitChanges.ts": {
+      "purpose": "Requests the git change tree for the window on mount and on tab focus (event-driven, no timer), selects tree + error from the store, and builds rows for all three groups (merge/staged/working) with a stable, window-scoped collapse lookup. setStaged (one path) and setAllStaged (a whole group) send stage/unstage/stageAll/unstageAll and update NOTHING locally (§18); retry clears the window's error and refetches.",
+      "lines": 80,
+      "exports": [
+        "useGitChanges"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/ChangeRow/ChangeRow.styles.ts": {
+      "purpose": "Label/letter styles for ChangeRow's git decoration — theme tokens only; the per-status tint comes from theme.git. Row layout itself belongs to the shared TreeRow.",
+      "lines": 22,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/ChangeRow/ChangeRow.tsx": {
+      "purpose": "Adapts a FlatRow<GitTreeNode> onto the shared TreeRow. A branch becomes an expandable row; a leaf becomes VS Code's decorated file row — tinted name (struck through when deleted), dimmed directory (list mode only), and a trailing slot holding the status letter plus the stage/unstage IconButton (+ in Changes, - in Staged Changes). PERF: memoized with an explicit `sameRow` comparator over the fields it renders, because flattening rebuilds every row object on any toggle so a default memo never hits; style arrays, the trailing element and every callback are memoized on stable primitives (key/path/decoration/staged) — inline arrays or elements silently defeat memo, which is what made expand/collapse janky. onPress is the seam for the future diff view and never fires for directories.",
+      "lines": 100,
+      "exports": [
+        "ChangeRow",
+        "ChangeRowProps"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/DiffModeButton/DiffModeButton.tsx": {
+      "purpose": "Header icon button that toggles the diff between inline and stacked, showing the icon for the mode you would switch TO (mirrors VS Code ViewModeButton). Wraps the shared IconButton.",
+      "lines": 15,
+      "exports": [
+        "DiffModeButton",
+        "DiffModeButtonProps"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/GitErrorBanner/GitErrorBanner.styles.ts": {
+      "purpose": "Styles for the git error banner — theme tokens only.",
+      "lines": 28,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/GitErrorBanner/GitErrorBanner.tsx": {
+      "purpose": "Surfaces a git-channel failure (stage/unstage rejected, no repository, path outside the repo) with a Retry that refetches the tree. Exists because the parser used to DROP every git error frame: a failed stage was a total no-op — no row movement, no message — and the screen just looked frozen (§14: a branch must leave the app usable, not silently dead).",
+      "lines": 29,
+      "exports": [
+        "GitErrorBanner",
+        "GitErrorBannerProps"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/RepoHeader/RepoHeader.styles.ts": {
+      "purpose": "Styles for the multi-repo header wrapper, its leading repo/worktree icon, and its name label — theme tokens only (§5).",
+      "lines": 25,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/RepoHeader/RepoHeader.tsx": {
+      "purpose": "RepoHeader: the collapsible per-repository header shown only when a window holds more than one git repo (VS Code parity). A TreeRow with a kind-based leading icon (repository/worktree/submodule), the repo name, and its branch as the description; toggles its collapse key (window/root).",
+      "lines": 61,
+      "exports": [
+        "RepoHeader",
+        "RepoHeaderProps"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/SectionHeader/SectionHeader.styles.ts": {
+      "purpose": "Styles for the SCM section header wrapper and its count badge — theme tokens only.",
+      "lines": 30,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/SectionHeader/SectionHeader.tsx": {
+      "purpose": "The 'Staged Changes' / 'Changes' header, memoized, built on the SAME shared TreeRow as the directory rows (that is exactly how VS Code renders them — a collapsible row at depth 0). Trailing slot carries the file count badge plus the GROUP stage/unstage IconButton: + on Changes (stage all), - on Staged Changes (unstage all), matching VS Code's git.stageAll on the workingTree group and git.unstageAll on the index group. VS Code also puts cleanAll (discard all) here; we deliberately do NOT — a mistap must never be able to destroy every working-tree edit. Takes its key so the callbacks stay stable and the memo holds.",
+      "lines": 69,
+      "exports": [
+        "SectionHeader",
+        "SectionHeaderProps"
+      ]
+    },
+    "src/features/source-control/presentation/sub_components/ViewModeButton/ViewModeButton.tsx": {
+      "purpose": "The list<->tree toggle in the Source Control header — a thin wrapper over the shared IconButton (it used to re-implement it). Shows the icon for the mode you would switch TO, matching VS Code, whose setListViewMode/setTreeViewMode title actions are each shown only when the OTHER mode is active.",
+      "lines": 20,
+      "exports": [
+        "ViewModeButton",
+        "ViewModeButtonProps"
+      ]
+    },
+    "src/features/source-control/types/git-changes.types.ts": {
+      "purpose": "Feature types: GitSection (rows + leaf count for the badge), GitDecoration (letter/tone/strikeThrough) and GitDecorationTone (a key of theme.git, i.e. a gitDecoration.* color). Rows themselves are the shared FlatRow<GitTreeNode> — the feature no longer defines its own row shape.",
+      "lines": 33,
+      "exports": [
+        "GitDecoration",
+        "GitDecorationTone",
+        "GitSection",
+        "ScmSection"
+      ]
+    },
+    "src/features/source-control/webview/diff-bootstrap.ts": {
+      "purpose": "The injected WebView entry JS: bakes the initial file sides + mode from DIFF_CONFIG, renders on load, and re-renders on a mode postMessage. Command name interpolated from constants (§16); non-JSON messages are dropped (registered silent path).",
+      "lines": 50,
+      "exports": [
+        "DIFF_BOOTSTRAP_JS"
+      ]
+    },
+    "src/features/source-control/webview/diff-html.ts": {
+      "purpose": "Assembles the self-contained diff document (strict CSP, inlined CM vendor + config + bootstrap, page CSS including the scoped stacked-mode scroller override), baking the file sides and initial mode in. One offline WebView, no socket, no remote origin (§21).",
+      "lines": 90,
+      "exports": [
+        "buildDiffHtml"
+      ]
+    },
+    "src/features/source-control/webview/diff-hunks.ts": {
+      "purpose": "The per-hunk stage/revert CM gutter for the diff WebView (working diff only): a marker at each chunk line renders a bigger stage + button and a smaller revert button that post the chunk char ranges up to RN; buttons overflow a zero-height anchor so they never change line height (keeping the two panes aligned), and an equal-width spacer gutter is added to the original pane so code columns stay aligned. Only built when the diff is unstaged (staged diffs get no buttons, a safety choice).",
+      "lines": 59,
+      "exports": [
+        "DIFF_HUNKS_JS"
+      ]
+    },
+    "src/features/source-control/webview/diff-overview.ts": {
+      "purpose": "Two related WebView helpers over CM getChunks + geometry: buildOverview draws the right-edge change ruler (green/red marks by pixel fraction, tap to jump), and focusChunk scrolls to the next change at/after a given position (or the last remaining chunk if none after — scroll-to-previous), run inside requestMeasure so clientHeight is settled. Used after a hunk stage/revert so the diff never jumps to top.",
+      "lines": 77,
+      "exports": [
+        "DIFF_OVERVIEW_JS"
+      ]
+    },
+    "src/features/source-control/webview/diff-render.ts": {
+      "purpose": "The WebView render logic (split from bootstrap for §6): inline unifiedMergeView (one scroller), stacked MergeView (two panes, two-way scroll sync), AND a plain single-pane renderSingle for a one-sided file (added → show modified, deleted → show original) — matching VS Code, which opens the file rather than a split when there is no other side. singleText/isSingle derive this from the current sides, so render() picks single automatically (root class 'single') even after a postMessage UPDATE; all views are read-only with dark:true and highlighting from the injected theme.",
+      "lines": 102,
+      "exports": [
+        "DIFF_RENDER_JS"
+      ]
+    },
+    "src/features/source-control/webview/diff-theme.ts": {
+      "purpose": "Derives the CodeMirror EditorView theme + HighlightStyle rule table from theme.diff/theme.syntax tokens, and the extension→language map. Keeps the WebView themed only from tokens (§5) so it cannot drift from the real VS Code diff colours.",
+      "lines": 78,
+      "exports": [
+        "DIFF_HIGHLIGHT",
+        "DIFF_INLINE_THEME",
+        "DIFF_MODIFIED_THEME",
+        "DIFF_ORIGINAL_THEME",
+        "DiffHighlightRule",
+        "languageByExtension"
+      ]
     },
     "src/features/terminal/constants/terminal.constants.ts": {
       "purpose": "Key kinds, the accessory KEY_BAR layout, and the KeyBarKey contract.",
@@ -566,11 +1742,11 @@
       "lines": 8
     },
     "src/features/terminal/webview/terminal-bootstrap.ts": {
-      "purpose": "Browser JS injected into the WebView: creates xterm, loads the WebGL renderer with a try/catch canvas fallback and an onContextLoss dispose (runtime GPU-context loss auto-reverts to canvas instead of a blank terminal), opens the one-shot ReconnectingWebSocket, maps server events<->xterm, requests attach on switch. A passive touchmove handler translates drag into scrolling because xterm has no touch scrolling on its own: a normal buffer scrolls via term.scrollLines() per cell-height and flings with a requestAnimationFrame momentum glide; a mouse-tracking TUI (detected by the ALTERNATE screen plus mouse mode, not mouse mode alone) forwards a distance-throttled wheel event to the pty and drops the glide (each glide frame there is a network redraw). SWITCH does a full term.reset() (RIS), never term.clear(), so a previous TUI's alt-screen/mouse mode cannot leak into the next terminal and make a plain shell print SGR wheel-report garbage; the server snapshot restores the new terminal's real modes on attach. attach loads the full retained scrollback so a normal shell has history. No debug logging ships (the scroll investigation's temporary logs were removed). Protocol names are interpolated from the shared constants so the injected JS cannot drift.",
+      "purpose": "Browser JS injected into the WebView: creates xterm, loads the WebGL renderer with a try/catch canvas fallback and an onContextLoss dispose (runtime GPU-context loss auto-reverts to canvas instead of a blank terminal), opens the one-shot ReconnectingWebSocket, maps server events<->xterm, requests attach on switch. A passive touchmove handler translates drag into scrolling because xterm has no touch scrolling on its own: a normal buffer scrolls via term.scrollLines() per cell-height and flings with a requestAnimationFrame momentum glide; a mouse-tracking TUI (detected by the ALTERNATE screen plus mouse mode, not mouse mode alone) forwards a distance-throttled wheel event to the pty and drops the glide (each glide frame there is a network redraw). SWITCH does a full term.reset() (RIS), never term.clear(), so a previous TUI's alt-screen/mouse mode cannot leak into the next terminal and make a plain shell print SGR wheel-report garbage; the server snapshot restores the new terminal's real modes on attach. attach loads the full retained scrollback so a normal shell has history. xterm re-fits when its OWN size settles via a ResizeObserver on #root (RN sizes the WebView view; an RN FIT message can arrive before the WebView reflows, computing too few rows — the terminal then stayed short after the keyboard closed. The observer fires post-reflow so it fits the real size, growing/shrinking rows correctly). The WebView's own window-resize listener stays removed (it fired mid-keyboard-animation off the visual viewport and mangled the width). resize() is guarded: it fits then sends RESIZE only when cols/rows actually changed (lastCols/lastRows, reset on SWITCH), so it never spuriously resets the width — a broken width self-heals on the next touch (normal mode) or keyboard-close. Only the view height changes with the keyboard, so only rows change. No debug logging ships (the scroll investigation's temporary logs were removed). Protocol names are interpolated from the shared constants so the injected JS cannot drift.",
       "exports": [
         "BOOTSTRAP_JS"
       ],
-      "lines": 231
+      "lines": 237
     },
     "src/features/terminal/webview/terminal-html.ts": {
       "purpose": "Assembles the self-contained WebView document: strict CSP, inlined vendor + bootstrap, injected theme.",
@@ -579,24 +1755,96 @@
       ],
       "lines": 42
     },
+    "src/navigation/FilesNavigator.tsx": {
+      "purpose": "The Files tab's nested native stack FilesList -> FileView, so tapping a file opens the detail page while the bottom tab bar stays (§20).",
+      "lines": 16,
+      "exports": [
+        "FilesNavigator"
+      ]
+    },
     "src/navigation/RootNavigator.tsx": {
-      "purpose": "React Navigation native stack: Sessions → SessionTerminals.",
+      "purpose": "Root React Navigation native stack: Sessions (windows list) → Window (the tabbed per-window workspace).",
       "exports": [
         "RootNavigator"
       ],
-      "lines": 15
+      "lines": 16
+    },
+    "src/navigation/SourceControlNavigator.tsx": {
+      "purpose": "Nested native stack (SourceControlList → DiffView) swapped into the Source Control tab, so tapping a file opens the diff as a nested-stack page that keeps the bottom tab bar and preserves the list scroll (§20).",
+      "lines": 15,
+      "exports": [
+        "SourceControlNavigator"
+      ]
+    },
+    "src/navigation/TerminalNavigator.tsx": {
+      "purpose": "The Terminal tab's nested native stack: TerminalList → TerminalView. Making the terminal page a nested-stack screen (not a global overlay) is what keeps the bottom tab bar visible on it and preserves the tab's state across tab switches.",
+      "lines": 16,
+      "exports": [
+        "TerminalNavigator"
+      ]
+    },
+    "src/navigation/WindowRoute.tsx": {
+      "purpose": "The Window stack screen: reads the {sessionId, sessionName} route params, provides them via WindowContext, and renders the WindowTabsNavigator. The seam where a picked window becomes the tabbed workspace.",
+      "lines": 22,
+      "exports": [
+        "WindowRoute"
+      ]
+    },
+    "src/navigation/WindowTabBar/WindowTabBar.styles.ts": {
+      "purpose": "Stylesheet for WindowTabBar — theme tokens only, no hardcoded values (RULEBOOK §5)",
+      "lines": 8,
+      "exports": [
+        "styles"
+      ]
+    },
+    "src/navigation/WindowTabBar/WindowTabBar.tsx": {
+      "purpose": "Custom bottom-tab bar: adapts React Navigation tab state → the shared BottomNavBar (active = current route, select = navigate), wrapped in a bottom safe-area. The bar is navigator chrome, so it shows for every screen under WindowTabs and is never duplicated per page.",
+      "lines": 19,
+      "exports": [
+        "WindowTabBar"
+      ]
+    },
+    "src/navigation/WindowTabsNavigator.tsx": {
+      "purpose": "The per-window Bottom Tab Navigator (Terminal → TerminalNavigator, Source Control → placeholder) with WindowTabBar as its bar. This is the 'global after window selection' bottom nav; tabs keep their own state when switched.",
+      "lines": 24,
+      "exports": [
+        "WindowTabsNavigator"
+      ]
     },
     "src/navigation/index.ts": {
       "purpose": "Barrel: re-exports ./RootNavigator, ./routes",
-      "lines": 2
+      "lines": 3
+    },
+    "src/navigation/navigation-ref.ts": {
+      "purpose": "Global NavigationContainer ref so event-site code (the socket `exit` handler) can pop the dead TerminalView page — navigation driven by a real event, not by watching store state (§3).",
+      "lines": 3,
+      "exports": [
+        "navigationRef"
+      ]
     },
     "src/navigation/routes.ts": {
       "purpose": "Route names + typed route params.",
       "exports": [
+        "FILE_ROUTES",
+        "FilesStackParamList",
         "ROUTES",
-        "RootStackParamList"
+        "RootStackParamList",
+        "SOURCE_CONTROL_ROUTES",
+        "SourceControlStackParamList",
+        "TERMINAL_ROUTES",
+        "TerminalStackParamList",
+        "WINDOW_TAB_ROUTES",
+        "WindowTabParamList",
+        "WindowTabRoute"
       ],
-      "lines": 9
+      "lines": 57
+    },
+    "src/navigation/window-tabs.constants.ts": {
+      "purpose": "The window workspace's tab bar items (route key → label) for WindowTabBar, and the Source Control placeholder copy. Keys are the tab route names from routes.ts (§16).",
+      "lines": 9,
+      "exports": [
+        "WINDOW_TAB_ITEMS"
+      ]
     },
     "src/platform/_template/index.ts": {
       "purpose": "Barrel: re-exports ./template, ./template.types",
@@ -635,7 +1883,7 @@
       "lines": 2
     },
     "src/platform/keyboard/keyboard.android.ts": {
-      "purpose": "Android keyboard avoid behavior (undefined).",
+      "purpose": "Android KeyboardAvoidingView behavior = 'height' — shrinks the terminal screen to the space above the keyboard (Android edge-to-edge draws behind the keyboard, so 'undefined'/adjustResize does not inset; 'height' resizes explicitly).",
       "exports": [
         "keyboardAvoidBehavior"
       ],

@@ -37,11 +37,17 @@ export abstract class BaseController extends BaseDisposable implements IMessageH
   }
 
   protected response<T>(message: InboundMessage, event: string, payload?: T): OutboundMessage<T> {
-    return { id: message.id, channel: this.channel, event, payload };
+    return { id: message.id, channel: this.channel, event, payload, window: message.window };
   }
 
   protected errorResponse(message: InboundMessage, error: string): OutboundMessage {
-    return { id: message.id, channel: this.channel, event: COMMON_EVENTS.ERROR, error };
+    return {
+      id: message.id,
+      channel: this.channel,
+      event: COMMON_EVENTS.ERROR,
+      error,
+      window: message.window
+    };
   }
 
   protected emit<T>(event: string, payload?: T, window?: string): void {

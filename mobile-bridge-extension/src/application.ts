@@ -6,6 +6,8 @@ import { ConnectionServer, MessageRouter } from './features/connection';
 import { TerminalController, TerminalService } from './features/terminal';
 import { FileSystemController, FileSystemService } from './features/filesystem';
 import { GitController, GitService } from './features/git';
+import { EditorController, EditorService } from './features/editor';
+import { SearchController, SearchService } from './features/search';
 import { PresenceService } from './features/presence';
 import { ResourceController } from './features/resource';
 import { HubController, HubCoordinator, HubRelay, MemberRegistry } from './features/hub';
@@ -129,9 +131,11 @@ export class Application extends BaseDisposable {
       new TerminalController(this.server, this.terminals, this.config, this.presence, new OwnedTerminalPresenter())
     );
     const filesystem = this.track(
-      new FileSystemController(this.server, new FileSystemService())
+      new FileSystemController(this.server, new FileSystemService(), this.presence)
     );
-    const git = this.track(new GitController(this.server, new GitService()));
+    const git = this.track(new GitController(this.server, new GitService(), this.presence));
+    const editor = this.track(new EditorController(this.server, new EditorService(), this.presence));
+    const search = this.track(new SearchController(this.server, new SearchService()));
     const resource = this.track(
       new ResourceController(this.server, this.terminals, this.presence)
     );
@@ -146,9 +150,11 @@ export class Application extends BaseDisposable {
 
     this.track(new OwnedTerminalFocusManager());
 
-    for (const controller of [terminal, filesystem, git, resource, hub]) {
+    for (const controller of [terminal, filesystem, git, editor, search, resource, hub]) {
       this.router.register(controller);
     }
+
+    editor.initialize();
 
     void git.initialize().catch((error) => {
       const reason = error instanceof Error ? error.message : String(error);

@@ -260,3 +260,58 @@ src/
 - Server side, the mirror of this rule: **only confirm what actually happened.** Do not reply
   `status: success` before the thing exists and is real (spawned AND surfaced). If any step fails,
   reply `failed` with the reason and present nothing (§14).
+
+## 19. One socket, one protocol — never add a second transport for a new surface
+
+- The phone holds **exactly one WebSocket to this extension** (umbrella `CLAUDE.md` §3.4: one connection,
+  one auth, one protocol — the integration IS the product). Every new capability the phone needs — file
+  content, a diff, an editor buffer — is **a new action/event on the existing channels** (§13/§15), never
+  a new server, port, or side-channel. When the app grew a diff page, the server answered with a `git`
+  `content` action on the **same** socket that already served `tree`/`stage`; it did **not** open a
+  second endpoint or stream.
+- Prefer **one bounded reply over a streaming/paginated feed** unless a payload is genuinely unbounded.
+  The diff `content` action deliberately replaced an earlier paginated `diff`: it sends both file sides
+  as a single correlated response (with binary/size caps, §14), because the phone computes the diff
+  locally (mirroring VS Code's `{original, modified}` model) and a one-shot reply has no cursor/cache
+  invalidation to get wrong. Reach for pagination only when a single response would be too large to send
+  — and when you do, say so in the map (§17) so the bound is visible, never a silent truncation.
+- Why this is a rule: a second transport is a second auth, reconnect, resume, and failure surface to keep
+  in lockstep with the first — the exact complexity the single-socket decision exists to remove. If a
+  surface seems to need its own pipe, that is the signal to model its data as an action on this one.
+
+## 20. Destructive operations are single, explicit, client-confirmed — never bulk, never silent
+
+- The extension drives a **real machine**: an action can permanently lose the user's uncommitted work.
+  Such operations are allowed only in a **narrow, single-target, reversible-where-possible** form, and
+  the destructive ones must be paired with a **client-side blocking confirmation** (the extension can't
+  show UI, so the app owns the prompt — see the app rulebook §22). The server's job is to make the blast
+  radius small and never expose a one-call "wipe everything".
+- Concretely, for git: **`stage`/`unstage`/`stageHunk` are reversible** (index-only — `git reset HEAD`
+  or `hash-object`+`update-index` put content back), so they need no special guard beyond path
+  containment. **`revertHunk` writes the working file** (destructive: uncommitted edits are lost) — it is
+  therefore **single-file, single-hunk, and only reached after the app's confirmation**. **`clean`
+  (discard whole files) is never wired to any action** and tests assert no git action reaches it — a
+  mistap must never be able to discard every working-tree edit.
+- **Every client path is still resolved against the repo root and rejected if it escapes or equals it**
+  (`resolveInside`) before any write — the socket accepts any string, so the containment boundary is not
+  optional. A destructive op with an unbounded or repo-root path is the worst case and must be impossible.
+- Why: this mirrors the app's §22. The value proposition (supervise a machine from your phone) means a
+  careless destructive endpoint is not a slow UI — it is unrecoverable data loss on the user's real repo.
+
+## 21. Every state mutation broadcasts — realtime is part of the feature, not an afterthought
+
+- A feature that exposes machine state is **not done until every mutation PUSHES the fresh state to
+  ALL connected clients**, so every device (and the requester's other screens) converges live —
+  never on a manual refresh, re-request, or re-focus. Replying only to the client that made the
+  change is not enough.
+- Do it **deterministically**: after an operation that changes state, **explicitly broadcast** the new
+  state — do not rely solely on an incidental VS Code change event that may or may not fire. Concretely,
+  a raw `git update-index` / working-file write does **not** reliably re-fire `repo.state.onDidChange`,
+  so the hunk `stageHunk`/`revertHunk` handlers call `publish()` themselves after applying, broadcasting
+  the fresh `tree`+`status` to everyone; they do not trust the event alone. (The whole-file
+  `stage`/`unstage` are real git operations and do fire the event, but the principle is the same:
+  when in doubt, publish.)
+- When you build ANY new capability that reads or changes state, wire its live push in the **same
+  change** as the capability — it is part of the feature, not a follow-up.
+- Why: the product is "control your machine from your phone." A listing that needs a manual refresh to
+  reflect a change the user just made is a broken control surface. This mirrors the app's §23.

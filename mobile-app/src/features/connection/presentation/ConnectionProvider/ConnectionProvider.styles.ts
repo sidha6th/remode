@@ -9,13 +9,14 @@ export const styles = StyleSheet.create({
   }
 });
 
-export function viewportStyle(rect: Rect) {
+export function viewportStyle(rect: Rect, visible: boolean) {
   return {
     position: 'absolute' as const,
     left: rect.x,
     top: rect.y,
     width: rect.width,
-    height: rect.height
+    height: rect.height,
+    opacity: visible ? 1 : 0
   };
 }
 

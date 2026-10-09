@@ -7,12 +7,32 @@
   "restoreTerminals.terminals": [
     {
       "splitTerminals": [
-        { "name": "claude", "commands": ["claude --resume 38b1caa8-df66-4500-9394-8d5a5bfaf757"] }
+        {
+          "name": "claude I",
+          "commands": [
+            "claude -f --resume 38b1caa8-df66-4500-9394-8d5a5bfaf757"
+          ]
+        }
       ]
     },
     {
       "splitTerminals": [
-        { "name": "mobile-app ios", "commands": ["cd mobile-app && print -z 'npm run ios'"] }
+        {
+          "name": "claude II",
+          "commands": [
+            "claude -f --resume 828a289c-8607-4988-bce9-1828618ac440"
+          ]
+        }
+      ]
+    },
+    {
+      "splitTerminals": [
+        {
+          "name": "mobile-app ios",
+          "commands": [
+            "cd mobile-app && print -z 'npm run ios'"
+          ]
+        }
       ]
     }
   ]

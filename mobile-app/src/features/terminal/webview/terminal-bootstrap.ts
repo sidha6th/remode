@@ -47,9 +47,8 @@ export const BOOTSTRAP_JS = `
   }
   fit.fit();
 
-  function reclaimWidth() {
-    if (active) { sendTerminal('${TERMINAL_ACTIONS.RESIZE}', { sessionId: active, cols: term.cols, rows: term.rows }); }
-  }
+  var lastCols = 0;
+  var lastRows = 0;
   var prevY = null;
   var posX = 0;
   var posY = 0;
@@ -114,7 +113,7 @@ export const BOOTSTRAP_JS = `
     wheelAcc = 0;
     lineAcc = 0;
     dragStarted = false;
-    if (!isTui()) { reclaimWidth(); }
+    if (!isTui()) { resize(); }
   }, { passive: true });
   document.addEventListener('touchmove', function (e) {
     if (prevY === null) { return; }
@@ -153,6 +152,9 @@ export const BOOTSTRAP_JS = `
   }
   function resize() {
     fit.fit();
+    if (term.cols === lastCols && term.rows === lastRows) { return; }
+    lastCols = term.cols;
+    lastRows = term.rows;
     if (active) { sendTerminal('${TERMINAL_ACTIONS.RESIZE}', { sessionId: active, cols: term.cols, rows: term.rows }); }
   }
 
@@ -185,7 +187,7 @@ export const BOOTSTRAP_JS = `
     var msg;
     try { msg = JSON.parse(raw); } catch (err) { return; }
     if (msg.channel === '${CHANNELS.TERMINAL}') { onTerminal(msg, msg.payload || {}); return; }
-    post({ type: '${SERVER_FRAME.TYPE}', channel: msg.channel, event: msg.event, payload: msg.payload, error: msg.error });
+    post({ type: '${SERVER_FRAME.TYPE}', channel: msg.channel, event: msg.event, payload: msg.payload, error: msg.error, window: msg.window });
   }
 
   var commands = {
@@ -203,6 +205,8 @@ export const BOOTSTRAP_JS = `
     ['${BRIDGE_COMMANDS.SWITCH}']: function (c) {
       active = c.sessionId;
       activeWindow = c.window;
+      lastCols = 0;
+      lastRows = 0;
       term.reset();
       term.focus();
       fit.fit();
@@ -225,7 +229,9 @@ export const BOOTSTRAP_JS = `
   }
   document.addEventListener('message', function (e) { onCommand(e.data); });
   window.addEventListener('message', function (e) { onCommand(e.data); });
-  window.addEventListener('resize', function () { resize(); });
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { resize(); }).observe(root);
+  }
   post({ type: '${SOCKET_EVENTS.READY}' });
 })();
 `;

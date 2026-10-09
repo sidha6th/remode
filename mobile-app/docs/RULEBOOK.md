@@ -325,6 +325,12 @@ src/
 - Do not hand-write `exports`/`lines` — sync them. Hand-written metadata is metadata that lies.
 - This rule exists because it was broken within an hour of being written: two files were edited and
   the manifest silently drifted. A rule the tooling cannot check is a rule that decays.
+- **The rulebook holds only project-wide rules and best practices — never how a single feature
+  behaves.** Anything specific to one feature's behaviour, architecture, or a fix particular to it
+  (e.g. how the terminal handles the keyboard, how a screen positions the WebView) is documented in
+  `MODULE_MAP.md` (and `manifest.json`), never as a rulebook section. A rule here must generalise to
+  the whole codebase; if it only makes sense for one feature, it belongs in the map. This keeps the
+  rulebook a short, stable list of what every change must follow, not a changelog of feature details.
 
 ## 18. Never update state without server confirmation — no optimistic UI
 
@@ -360,3 +366,98 @@ src/
   first real log, and remove it when the last log goes (a helper with no callers is dead code).
 - This is not §14's concern: §14 forbids a log that *stands in for handling* an error. §19 governs
   intentional diagnostics — which must still be centralised, dev-only, and flag-gated.
+
+## 20. The window workspace is a tabbed navigator shell — the bottom bar is chrome, not a page element
+
+- After a window is selected, the UI is a per-window **Bottom Tab Navigator** (`WindowTabsNavigator`).
+  The bottom bar is **navigator chrome** (`WindowTabBar`), rendered **once** for every screen under it.
+  It is never a component dropped onto individual pages, and never a local-state view-swap inside one
+  screen. Adding a workspace surface (terminal, source control, editor, …) = adding a **tab route**,
+  nothing else. This is why the bar is "global after the windows list" and is never duplicated.
+- A detail page that must keep the bar visible — the **terminal page** — is a **nested-stack screen
+  inside its tab** (`TerminalNavigator`: `TerminalList` → `TerminalView`), NOT a global overlay. Being
+  under the tab navigator is what keeps the tab bar on it, and the nested stack staying mounted is what
+  **preserves each tab's state** when the user switches tabs and comes back.
+- The single terminal **WebView stays global** (locked decision — one WebView, socket+xterm inside) and
+  is **positioned into the focused terminal screen's measured `rect`** (`terminal-slot` store). It is
+  measured **once** per layout (`onLayout`), never per tab switch. Visibility is a separate `visible`
+  flag: on **blur** the WebView goes to **opacity 0 in place** (geometry unchanged, xterm kept live,
+  never reset); on **focus** it goes back to opacity 1. It does **NOT** move off-screen or re-`fit` on a
+  tab switch. Why: moving the native WebView off-screen made it discard/repaint its layer, and re-`fit`
+  reflowed the whole xterm grid — together a visible glitch every time the terminal reappeared. Toggling
+  only opacity over stable geometry is glitch-free (no layout pass, no xterm reflow). Drive show/hide
+  from navigation **focus/blur events** (one mount effect that also tears down — `DETACH`+`close` — on
+  unmount), never a `useEffect` watching state (§3). A terminal `exit` for the on-screen terminal pops
+  the page at the **event site** via `navigationRef.goBack()` (guarded to the `TerminalView` route),
+  never by watching slot state.
+- `ConnectionProvider` **memoizes its context value** (`useMemo(() => ({ send }), [send])`) so the
+  frequent `rect`/`visible` updates that reposition the WebView do not re-render every `useConnection`
+  consumer. A provider that rebuilds `value={{ ... }}` each render silently re-renders all consumers.
+
+- Rationale (why this is the required shape, not a preference): a bar duplicated per page drifts and
+  cannot persist state; an overlay that dodges the bar is a patch. Route-defined chrome is the
+  recommended React Navigation structure and the only one that satisfies "bar always visible after
+  window selection **and** each tab's state preserved."
+
+## 21. Exactly ONE WebView owns the socket — any other WebView is presentational, never a second transport
+
+- The app's **single WebSocket lives inside the one global terminal WebView** (`SocketBridge` in
+  `ConnectionProvider`); this is a locked architecture decision (umbrella `CLAUDE.md` §3.2/§3.4: one
+  connection, one auth, one protocol). **No other WebView may open a socket, and terminal/stream bytes
+  must never cross the RN↔WebView bridge per event.** A second WebView is allowed **only** to render a
+  self-contained document from data the app **already has** over that one socket — it takes its content
+  as a **one-shot payload baked into the HTML** (or via `postMessage` for a local UI toggle), never as a
+  live feed. The diff page's CodeMirror WebView is the reference: it receives both file contents as a
+  finished payload and renders locally; it has **no socket, no reconnect, no streaming**.
+- **Amendment (editor page, added when the code editor was built):** a presentational WebView MAY exchange
+  **request/response language queries at interaction cadence** across the RN↔WebView bridge — e.g. the
+  editor asking RN for the current buffer text on save/switch, reporting a clean→dirty transition, or (later)
+  requesting completions/hover for a cursor position. This is **not** a second socket and **not** a
+  per-keystroke byte stream (the two things §21 exists to forbid): the WebView still owns no connection, RN
+  still owns the one socket and answers these from it via the parser (§15). The bright line is unchanged —
+  **no WebView opens a socket, and no high-frequency stream (terminal bytes, per-keystroke content) crosses
+  the bridge.** A dirty signal fires once per clean→dirty flip, not per keystroke; text crosses only on an
+  explicit save/switch/close. The editor WebView (`features/editor/webview`) is the reference for this shape.
+- Why this is a rule and not a case-by-case call: the whole product thesis is one integrated connection.
+  A second socket-bearing WebView would mean a second auth/reconnect/resume surface to keep in sync, and
+  pumping bytes across the bridge is the exact per-keystroke cost the terminal decision exists to avoid.
+  If a surface seems to need its own live connection, that is a signal to route its data through the
+  existing socket + parser (§15) and hand the WebView a payload — not to open a second pipe.
+- Vendored web libraries for such a WebView follow the xterm precedent: a **committed, self-contained,
+  offline generated bundle** (a `gen:*` script → a `*.generated.ts`), inlined into the document under a
+  strict CSP with no remote origin — never fetched at runtime. Protocol/command strings inside the
+  injected JS are **interpolated from the shared constants** (§16), so the WebView and RN cannot drift.
+
+## 22. A destructive, unrecoverable action is gated behind a blocking confirmation — never a one-tap path
+
+- An action that **permanently loses user data with no undo** — discarding uncommitted working-tree
+  edits (a hunk/file *revert*/*discard*), deleting a file, force-overwriting content — must be gated
+  behind an **explicit blocking confirmation** (a native `Alert` the user must actively confirm) and
+  must **never** be the default or a single accidental tap. Its confirm button uses the platform
+  `destructive` style; cancel is the safe default.
+- **Reversible inverses need no confirmation.** Staging/unstaging (a hunk or a file) only moves data
+  between the working tree and the index — nothing is lost, `git` can put it back — so those stay
+  one-tap. The line is *recoverability*, not "git operation": stage is reversible, revert is not.
+- This supersedes the earlier absolute "never let the phone discard the user's files": discard is now
+  **permitted for a single, explicitly-confirmed hunk revert** (the user asked for it), and only that.
+  **Bulk/whole-repo discard stays unbuilt** — `git clean`/`cleanAll` is never wired (a mistap must not
+  be able to wipe every edit). If a future action can lose data, it inherits this rule or it is a bug.
+- Why: the terminal/agent-supervision wedge means the phone drives a real machine; an unconfirmed
+  destructive tap there is worse than a slow UI — it silently throws away work the user can't get back.
+
+## 23. Realtime is part of every feature — the UI reflects live state, never a manual refresh
+
+- Any surface that renders server/machine state must update **live** the moment that state changes —
+  through a push the client subscribes to (socket event → parser → store → re-render, §15), **never**
+  requiring the user to pull-to-refresh, re-navigate, or re-open a screen. Build the live-update path in
+  the **same change** as the feature, not later — a feature that only shows fresh data on reload is
+  incomplete.
+- A user-triggered mutation must update **every affected surface** the instant the server confirms or
+  pushes: e.g. staging a hunk refreshes the diff view **and** the source-control listing, on this device
+  **and** every other connected device. If any mounted screen can show stale state after a change, that
+  is a bug, not a nicety.
+- This pairs with §18 (no optimistic UI): the client waits for the server's push, but once it arrives
+  every subscribed screen reflects it immediately. A new live surface is a **new store subscription**
+  off the one socket/parser/dispatch — never a poll, a timer (§4), or a manual "refresh" button.
+- Why: this is a remote-control app. Stale-until-refreshed is the same failure as showing a machine
+  state that isn't real (§18) — the user acts on a lie. Mirrors the extension's §21.

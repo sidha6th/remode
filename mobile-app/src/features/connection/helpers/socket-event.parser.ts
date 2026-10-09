@@ -2,6 +2,10 @@ import { CHANNELS, SERVER_FRAME, SOCKET_EVENTS } from '../../../common/constants
 import { SOCKET_FALLBACK_ERROR } from '../constants/socket.constants';
 import { isSessionsUrl, isTerminalsUrl, windowFromTerminalsUrl } from '../../../common/helpers';
 import { SocketEvent } from '../types/socket-event.types';
+import { fsEvent } from './fs-event.parser';
+import { gitEvent } from './git-event.parser';
+import { editorEvent } from './editor-event.parser';
+import { searchEvent } from './search-event.parser';
 import {
   Json,
   createStatus,
@@ -74,7 +78,19 @@ export function parseSocketEvent(raw: string): SocketEvent | null {
     case SOCKET_EVENTS.EXIT:
       return exitEvent(data);
     case SERVER_FRAME.TYPE:
-      return data.channel === CHANNELS.RESOURCE ? resourceEvent(data) : null;
+      if (data.channel === CHANNELS.RESOURCE) {
+        return resourceEvent(data);
+      }
+      if (data.channel === CHANNELS.GIT) {
+        return gitEvent(data);
+      }
+      if (data.channel === CHANNELS.EDITOR) {
+        return editorEvent(data);
+      }
+      if (data.channel === CHANNELS.SEARCH) {
+        return searchEvent(data);
+      }
+      return data.channel === CHANNELS.FILESYSTEM ? fsEvent(data) : null;
     default:
       return null;
   }

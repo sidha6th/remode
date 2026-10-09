@@ -25,3 +25,9 @@ export const SOCKET_STATUS = {
 } as const;
 
 export type SocketStatus = (typeof SOCKET_STATUS)[keyof typeof SOCKET_STATUS];
+
+export const TERMINAL_VIEW_TEXT = {
+  fallbackTitle: 'terminal',
+  exited: 'This terminal has exited.',
+  back: 'Back to terminals'
+} as const;

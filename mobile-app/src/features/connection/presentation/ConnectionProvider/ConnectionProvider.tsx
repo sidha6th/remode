@@ -1,11 +1,10 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useMemo } from 'react';
 import { View } from 'react-native';
 import { ConnectionContext } from '../../context/connection.context';
 import { useConnectionProvider } from './useConnectionProvider';
 import { useTerminalViewport } from './useTerminalViewport';
 import { styles, viewportStyle, hiddenStyle } from './ConnectionProvider.styles';
 import { SocketBridge } from '../SocketBridge/SocketBridge';
-import { TerminalOverlay } from '../TerminalOverlay/TerminalOverlay';
 import { useTerminalSlot } from '../../controllers/terminal-slot.store';
 
 export interface ConnectionProviderProps {
@@ -14,18 +13,19 @@ export interface ConnectionProviderProps {
 
 export function ConnectionProvider({ children }: ConnectionProviderProps) {
   const { viewRef, html, onEvent, send } = useConnectionProvider();
-  const open = useTerminalSlot((state) => state.open);
   const rect = useTerminalSlot((state) => state.rect);
+  const visible = useTerminalSlot((state) => state.visible);
   const viewport = useTerminalViewport();
+  const api = useMemo(() => ({ send }), [send]);
+  const onScreen = rect != null && visible;
 
   return (
-    <ConnectionContext.Provider value={{ send }}>
+    <ConnectionContext.Provider value={api}>
       <View style={styles.root}>
         {children}
-        {open ? <TerminalOverlay /> : null}
         <View
-          style={open && rect ? viewportStyle(rect) : hiddenStyle(viewport)}
-          pointerEvents={open ? 'auto' : 'none'}
+          style={rect ? viewportStyle(rect, visible) : hiddenStyle(viewport)}
+          pointerEvents={onScreen ? 'auto' : 'none'}
         >
           <SocketBridge ref={viewRef} html={html} onEvent={onEvent} />
         </View>
